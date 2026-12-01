@@ -66,7 +66,8 @@ public class JobsController {
         }
         workMode mode = null;
         if (workModeFilter != null && !workModeFilter.isBlank()) {
-            String normalized = workModeFilter.trim().toUpperCase().replace("ON_SITE", "ONSITE");
+            String normalized = workModeFilter.trim().toUpperCase().replace("ON-SITE", "ONSITE")
+                    .replace("ON_SITE", "ONSITE");
             mode = workMode.valueOf(normalized);
         }
         List<String> selectedSkills = new ArrayList<>();

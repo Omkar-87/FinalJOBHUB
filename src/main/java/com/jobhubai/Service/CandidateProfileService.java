@@ -32,9 +32,16 @@ public class CandidateProfileService {
     @Transactional(readOnly = true)
     public CandidateProfileResponse getProfile(String username) {
         User candidate = requireCandidate(username);
-        CandidateProfile profile = profileRepository.findByUserId(candidate.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Candidate profile not found"));
-        return toResponse(profile);
+        return profileRepository.findByUserId(candidate.getId())
+                .map(this::toResponse)
+                .orElseGet(() -> CandidateProfileResponse.builder()
+                        .candidateId(candidate.getId())
+                        .skills(new ArrayList<>())
+                        .education(new ArrayList<>())
+                        .workExperience(new ArrayList<>())
+                        .projects(new ArrayList<>())
+                        .certifications(new ArrayList<>())
+                        .build());
     }
 
     @Transactional
@@ -85,13 +92,15 @@ public class CandidateProfileService {
 
     private List<String> serialize(List<Map<String, Object>> values) {
         if (values == null) return new ArrayList<>();
-        return values.stream().map(value -> {
+        List<String> result = new ArrayList<>();
+        for (Map<String, Object> value : values) {
             try {
-                return objectMapper.writeValueAsString(value);
+                result.add(objectMapper.writeValueAsString(value));
             } catch (JsonProcessingException exception) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid profile section");
             }
-        }).toList();
+        }
+        return result;
     }
 
     private List<Map<String, Object>> deserialize(List<String> values) {

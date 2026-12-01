@@ -25,7 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -127,7 +126,9 @@ public class JobService {
         User recruiter = requireRecruiter(username);
         Job job = jobRepo.findById(id).orElseThrow(() -> new NotFound("Job not found"));
         requireOwnership(job, recruiter);
-        jobRepo.delete(job);
+        // Close rather than hard-delete so existing applications retain their job reference.
+        job.setStatus(JobStatus.CLOSED);
+        jobRepo.save(job);
     }
 
     private User requireRecruiter(String username) {
