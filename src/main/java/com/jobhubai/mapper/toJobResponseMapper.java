@@ -1,6 +1,7 @@
 package com.jobhubai.mapper;
 
 import com.jobhubai.dto.Request.JobDetails;
+import com.jobhubai.dto.Response.CompanyResponse;
 import com.jobhubai.dto.Response.JobResponse;
 import com.jobhubai.entity.Company;
 import com.jobhubai.entity.Job;
@@ -26,6 +27,14 @@ public class toJobResponseMapper {
         response.setExperienceRequired(job.getExperienceRequired());
         Company company = job.getCompany();
         if (company != null) {
+            CompanyResponse companyResponse = new CompanyResponse();
+            companyResponse.setId(company.getId());
+            companyResponse.setName(company.getName());
+            companyResponse.setDescription(company.getDescription());
+            companyResponse.setLocation(company.getLocation());
+            companyResponse.setWebsite(company.getWebsite());
+            companyResponse.setNetWorth(company.getNetWorth());
+            response.setCompany(companyResponse);
             response.setCompanyId(company.getId());
             response.setCompanyName(company.getName());
             response.setCompanyLocation(company.getLocation());

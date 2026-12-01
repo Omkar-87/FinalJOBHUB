@@ -20,6 +20,7 @@ public class JobResponse {
     private JobStatus status;
     private workMode workMode;
     private Integer experienceRequired;
+    private CompanyResponse company;
     private Long companyId;
     private String companyName;
     private String companyLocation;

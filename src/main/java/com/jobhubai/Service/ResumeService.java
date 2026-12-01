@@ -181,7 +181,7 @@ public class ResumeService {
                 .originalFileName(resume.getOriginalFileName())
                 .fileType(resume.getFileType())
                 .fileSizeBytes(resume.getFileSizeBytes())
-                .uploadedAt(resume.getCreatedAt())
+                .uploadedAt(resume.getUpdatedAt() == null ? resume.getCreatedAt() : resume.getUpdatedAt())
                 .downloadUrl("/api/files/resume")
                 .build();
     }
