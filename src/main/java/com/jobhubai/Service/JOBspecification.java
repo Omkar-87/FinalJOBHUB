@@ -1,102 +1,94 @@
 package com.jobhubai.Service;
 
-import com.jobhubai.entity.Company;
 import com.jobhubai.entity.Job;
 import com.jobhubai.enums.JobType;
 import com.jobhubai.enums.workMode;
-import jakarta.validation.Valid;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import jakarta.persistence.criteria.JoinType;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class JOBspecification {
-    Specification<Job> specification;
-    public Specification<Job> Keyword(@Valid String keyWord) {
-        String keyword = keyWord.toLowerCase();
-
-         specification=(root, query, criteriaBuilder) ->
-                criteriaBuilder.or(
-                criteriaBuilder.like(
-                        criteriaBuilder.lower(root.get("title")),
-                        "%" + keyword + "%"
-                ),
-                criteriaBuilder.like(
-                        criteriaBuilder.lower(root.get("description")),
-                        "%" + keyword + "%"
-                ),
-                        criteriaBuilder.like(
-                                criteriaBuilder.lower(root.get("Location")),
-                                "%" + keyword + "%"
-                        )
-        );
-        return specification;
-
-    }
-
-    public Specification<Job> SalaryMax(Long salaryMax) {
-
-
-        return (root, query, criteriaBuilder) ->
-                criteriaBuilder.lessThan(
-                                root.get("salaryMax"),
-                                salaryMax
-                        );
-    }
-
-    public Specification<Job> SalaryMin(Long salaryMin) {
-
-
-        return (root, query, criteriaBuilder) ->
-                criteriaBuilder.greaterThan(
-                        root.get("salaryMax"),
-                        salaryMin
-                );
-    }
-
-
-    public Specification<Job> JobType(JobType jobType) {
-
-
-        return (root, query, criteriaBuilder) ->
-                criteriaBuilder.equal(
-                        root.get("JobType"),jobType
-                );
-    }
-
-    public Specification<Job> Experience(Integer experience) {
-        return (root, query, criteriaBuilder) ->
-                criteriaBuilder.greaterThan(
-                        root.get("experience"),experience
-                );
-
-    }
-
-
-
-    public Specification<Job> WorkMode(workMode workMode) {
-
-
-        return (root, query, criteriaBuilder) ->
-                criteriaBuilder.equal(
-                        root.get("workMode"),workMode
-                );
-    }
-
-    public Specification<Job> Skill(String skill) {
-        Specification<Job> specification=(root, query, criteriaBuilder) ->
-            criteriaBuilder.like(
-                    root.get("skill"),skill
+    public Specification<Job> keyword(String value) {
+        String pattern = contains(value);
+        return (root, query, cb) -> {
+            var company = root.join("company", JoinType.LEFT);
+            query.distinct(true);
+            return cb.or(
+                    cb.like(cb.lower(root.get("title")), pattern),
+                    cb.like(cb.lower(root.get("description")), pattern),
+                    cb.like(cb.lower(root.get("location")), pattern),
+                    cb.like(cb.lower(company.get("name")), pattern)
             );
-        return specification;
-
+        };
     }
 
+    public Specification<Job> title(String value) {
+        String pattern = contains(value);
+        return (root, query, cb) -> cb.like(cb.lower(root.get("title")), pattern);
+    }
 
-    public Specification<Job> timeStamp(Integer datePosted) {
-        LocalDateTime currentTime=LocalDateTime.now().minusHours(datePosted);
-        return (root, query, criteriaBuilder) ->
-                criteriaBuilder.greaterThan(root.get("createdAt"),currentTime);
+    public Specification<Job> location(String value) {
+        String pattern = contains(value);
+        return (root, query, cb) -> cb.like(cb.lower(root.get("location")), pattern);
+    }
+
+    public Specification<Job> company(String value) {
+        String pattern = contains(value);
+        return (root, query, cb) ->
+                cb.like(cb.lower(root.join("company", JoinType.LEFT).get("name")), pattern);
+    }
+
+    public Specification<Job> jobTypes(List<JobType> types) {
+        return (root, query, cb) -> root.get("jobType").in(types);
+    }
+
+    public Specification<Job> workMode(workMode value) {
+        return (root, query, cb) -> cb.equal(root.get("workMode"), value);
+    }
+
+    public Specification<Job> experience(Integer value) {
+        return (root, query, cb) -> cb.equal(root.get("experienceRequired"), value);
+    }
+
+    public Specification<Job> salaryAtLeast(Long value) {
+        return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("salaryMax"), value);
+    }
+
+    public Specification<Job> salaryAtMost(Long value) {
+        return (root, query, cb) -> cb.or(
+                cb.lessThanOrEqualTo(root.get("salaryMin"), value),
+                cb.and(
+                        cb.isNull(root.get("salaryMin")),
+                        cb.lessThanOrEqualTo(root.get("salaryMax"), value)
+                )
+        );
+    }
+
+    public Specification<Job> skill(String value) {
+        String pattern = contains(value);
+        return (root, query, cb) -> {
+            var skills = root.join("skills", JoinType.LEFT);
+            var required = root.join("requiredSkills", JoinType.LEFT);
+            var preferred = root.join("preferredSkills", JoinType.LEFT);
+            query.distinct(true);
+            return cb.or(
+                    cb.like(cb.lower(skills), pattern),
+                    cb.like(cb.lower(required), pattern),
+                    cb.like(cb.lower(preferred), pattern)
+            );
+        };
+    }
+
+    public Specification<Job> postedWithinHours(Integer hours) {
+        LocalDateTime since = LocalDateTime.now().minusHours(hours);
+        return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("createdAt"), since);
+    }
+
+    private String contains(String value) {
+        return "%" + value.trim().toLowerCase() + "%";
     }
 }

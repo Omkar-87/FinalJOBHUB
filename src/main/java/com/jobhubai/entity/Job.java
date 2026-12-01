@@ -2,6 +2,7 @@ package com.jobhubai.entity;
 
 import com.jobhubai.enums.JobStatus;
 import com.jobhubai.enums.JobType;
+import com.jobhubai.enums.workMode;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -15,7 +16,6 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Job extends Auditable {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -43,6 +43,10 @@ public class Job extends Auditable {
     @Builder.Default
     private JobStatus status = JobStatus.OPEN;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "work_mode", length = 20)
+    private workMode workMode;
+
     @Column(name = "experience_required")
     private Integer experienceRequired;
 
@@ -53,13 +57,16 @@ public class Job extends Auditable {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "posted_by")
     private User postedBy;
+
     @ElementCollection
     private List<String> skills;
+
     @ElementCollection
     private List<String> requiredSkills;
+
     @ElementCollection
     private List<String> preferredSkills;
+
     @ElementCollection
     private List<String> qualifications;
-
 }

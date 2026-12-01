@@ -1,6 +1,11 @@
 package com.jobhubai.controller;
 
 import com.jobhubai.Service.ResumeService;
+import com.jobhubai.dto.Response.ResumeResponse;
+import com.jobhubai.entity.Resume;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -9,124 +14,103 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api/files")
+@RequiredArgsConstructor
 public class ResumeController {
-
     private final ResumeService resumeService;
 
-    public ResumeController(ResumeService resumeService) {
-        this.resumeService = resumeService;
+    @PostMapping("/resume")
+    public ResumeResponse uploadResume(
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) throws IOException {
+        return toResponse(resumeService.saveResume(file, authentication.getName()));
     }
-
-    // =========================
-    // UPLOAD RESUME
-    // =========================
 
     @PostMapping("/upload/resume")
-    public ResponseEntity<String> uploadResume(
+    public ResponseEntity<String> uploadResumeLegacy(
             @RequestParam("file") MultipartFile file,
-            Authentication authentication) {
-
-        try {
-
-            String filename = resumeService.saveFile(
-                    file,
-                    "resume",
-                    authentication.getName()
-            );
-
-            return ResponseEntity.ok(
-                    "PDF uploaded successfully: " + filename
-            );
-
-        } catch (IOException e) {
-
-            return ResponseEntity.badRequest()
-                    .body("Failed to upload PDF: " + e.getMessage());
-        }
+            Authentication authentication) throws IOException {
+        return ResponseEntity.ok(resumeService.saveResume(file, authentication.getName()).getFileName());
     }
-
-
 
     @PostMapping("/upload/image")
     public ResponseEntity<String> uploadImage(
             @RequestParam("file") MultipartFile file,
-            Authentication authentication) {
-
-        try {
-
-            String filename = resumeService.saveFile(
-                    file,
-                    "image",
-                    authentication.getName()
-            );
-
-            return ResponseEntity.ok(
-                    "Image uploaded successfully: " + filename
-            );
-
-        } catch (IOException e) {
-
-            return ResponseEntity.badRequest()
-                    .body("Failed to upload image: " + e.getMessage());
-        }
+            Authentication authentication) throws IOException {
+        return ResponseEntity.ok(resumeService.saveFile(file, "image", authentication.getName()));
     }
 
+    @GetMapping("/resume/metadata")
+    public ResumeResponse getResumeMetadata(Authentication authentication) {
+        return resumeService.getResumeMetadata(authentication.getName());
+    }
 
-    // =========================
-    // DOWNLOAD RESUME
-    // =========================
+    @GetMapping("/resume")
+    public ResponseEntity<ByteArrayResource> downloadMyResume(Authentication authentication) throws IOException {
+        Resume resume = resumeService.getResume(authentication.getName());
+        return pdfResponse(resume, resumeService.getResumeBytes(authentication.getName()), true);
+    }
+
+    @GetMapping("/resume/view")
+    public ResponseEntity<ByteArrayResource> viewMyResume(Authentication authentication) throws IOException {
+        Resume resume = resumeService.getResume(authentication.getName());
+        return pdfResponse(resume, resumeService.getResumeBytes(authentication.getName()), false);
+    }
 
     @GetMapping("/download/getresume/{filename}")
-    public ResponseEntity<byte[]> getPdf(
-            @PathVariable String filename) {
-
-        try {
-
-            byte[] fileData =
-                    resumeService.getFile(filename);
-
-            return ResponseEntity.ok()
-                    .header(
-                            HttpHeaders.CONTENT_DISPOSITION,
-                            "attachment; filename=\"" + filename + "\""
-                    )
-                    .contentType(MediaType.APPLICATION_PDF)
-                    .body(fileData);
-
-        } catch (IOException e) {
-
-            return ResponseEntity.notFound().build();
-        }
+    public ResponseEntity<ByteArrayResource> downloadResume(
+            @PathVariable String filename,
+            Authentication authentication) throws IOException {
+        Resume resume = resumeService.getResume(authentication.getName());
+        byte[] fileData = resumeService.getResumeBytes(authentication.getName(), filename);
+        if (!resume.getFileName().equals(filename)) return ResponseEntity.notFound().build();
+        return pdfResponse(resume, fileData, true);
     }
-    @PutMapping("update/resume")
-    public ResponseEntity<String> updateResume(@RequestParam("file")MultipartFile file,Authentication authentication)
-    {
-        try {
-            String userName= authentication.getName();
-            resumeService.updateResume(file,userName);
-            return ResponseEntity.ok("File Updated Sucessfully:");
-        }
-        catch (IOException e)
-        {
-            return ResponseEntity.badRequest().body("File cannot be uploaded");
-        }
+
+    @PutMapping("/resume")
+    public ResumeResponse replaceResume(
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) throws IOException {
+        return toResponse(resumeService.saveResume(file, authentication.getName()));
     }
-    @DeleteMapping("delete/resume")
-    public ResponseEntity<String> deleteResume(Authentication authentication)
-    {
-        try {
-            resumeService.deleteResume(authentication.getName());
-            return ResponseEntity.ok("Resume Deleted SucessFully");
-        }
-        catch (IOException e)
-        {
-            return ResponseEntity.badRequest().body("File cannot be deleted");
-        }
 
+    @PutMapping("/update/resume")
+    public ResponseEntity<String> replaceResumeLegacy(
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) throws IOException {
+        return ResponseEntity.ok(resumeService.saveResume(file, authentication.getName()).getFileName());
+    }
 
+    @DeleteMapping({"/resume", "/delete/resume"})
+    public ResponseEntity<Void> deleteResume(Authentication authentication) throws IOException {
+        resumeService.deleteResume(authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
 
+    private ResponseEntity<ByteArrayResource> pdfResponse(Resume resume, byte[] bytes, boolean attachment) {
+        String downloadName = resume.getOriginalFileName() == null ? "resume.pdf" : resume.getOriginalFileName();
+        ContentDisposition disposition = attachment
+                ? ContentDisposition.attachment().filename(downloadName, StandardCharsets.UTF_8).build()
+                : ContentDisposition.inline().filename(downloadName, StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .contentLength(bytes.length)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(new ByteArrayResource(bytes));
+    }
+
+    private ResumeResponse toResponse(Resume resume) {
+        return ResumeResponse.builder()
+                .id(resume.getId())
+                .fileName(resume.getFileName())
+                .originalFileName(resume.getOriginalFileName())
+                .fileType(resume.getFileType())
+                .fileSizeBytes(resume.getFileSizeBytes())
+                .uploadedAt(resume.getCreatedAt())
+                .downloadUrl("/api/files/resume")
+                .build();
     }
 }
