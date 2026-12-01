@@ -1,5 +1,12 @@
 package com.jobhubai.enums;
 
 public enum ApplicationStatus {
-    APPLIED, UNDER_REVIEW, SHORTLISTED, REJECTED, HIRED, WITHDRAWN
+    APPLIED,
+    UNDER_REVIEW,
+    SHORTLISTED,
+    INTERVIEW,
+    SELECTED,
+    REJECTED,
+    WITHDRAWN
 }
+

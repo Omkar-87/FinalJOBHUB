@@ -59,6 +59,7 @@ public class Job extends Auditable {
     private List<String> requiredSkills;
     @ElementCollection
     private List<String> preferredSkills;
+    @ElementCollection
     private List<String> qualifications;
 
 }

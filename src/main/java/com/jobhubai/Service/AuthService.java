@@ -50,9 +50,7 @@ public class AuthService {
             new BCryptPasswordEncoder();
 
 
-    // =========================
-    // REGISTER
-    // =========================
+
 
     public AuthResponse register(RegisterRequest registerRequest) {
 
@@ -97,9 +95,7 @@ public class AuthService {
     }
 
 
-    // =========================
-    // LOGIN
-    // =========================
+
 
     public AuthResponse verify(@Valid LoginRequest loginRequest) {
 
@@ -123,10 +119,6 @@ public class AuthService {
     }
 
 
-    // =========================
-    // SEND JWT + USER DATA
-    // =========================
-
     public AuthResponse sendData(String username) {
 
         User user =
@@ -147,9 +139,6 @@ public class AuthService {
     }
 
 
-    // =========================
-    // FORGOT PASSWORD
-    // =========================
 
     public String reset(@Valid ResetPass resetPass) {
 

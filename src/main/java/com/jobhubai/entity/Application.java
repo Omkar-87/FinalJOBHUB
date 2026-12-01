@@ -1,4 +1,4 @@
-package com.JOBHUB_AI.entity;
+package com.jobhubai.entity;
 
 import com.jobhubai.entity.Job;
 import com.jobhubai.entity.User;
