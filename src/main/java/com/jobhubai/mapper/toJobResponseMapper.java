@@ -61,9 +61,7 @@ public class toJobResponseMapper {
         job.setSalaryMax(details.getSalaryMax());
         job.setLocation(details.getLocation());
         job.setJobType(details.getJobType());
-        job.setStatus(details.getStatus() == null
-                ? (job.getStatus() == null ? JobStatus.OPEN : job.getStatus())
-                : details.getStatus());
+        if (job.getStatus() == null) job.setStatus(JobStatus.OPEN);
         job.setWorkMode(details.getWorkMode());
         job.setExperienceRequired(details.getExperienceRequired());
         job.setSkills(copy(details.getSkills()));

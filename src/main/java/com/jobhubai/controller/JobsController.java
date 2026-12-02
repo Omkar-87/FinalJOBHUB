@@ -61,14 +61,24 @@ public class JobsController {
             for (String type : jobType) {
                 if (type == null || type.isBlank()) continue;
                 String normalized = type.trim().toUpperCase().replace(' ', '_').replace('-', '_');
-                types.add(JobType.valueOf(normalized));
+                try {
+                    types.add(JobType.valueOf(normalized));
+                } catch (IllegalArgumentException ex) {
+                    throw new org.springframework.web.server.ResponseStatusException(
+                            org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid jobType: " + type);
+                }
             }
         }
         workMode mode = null;
         if (workModeFilter != null && !workModeFilter.isBlank()) {
             String normalized = workModeFilter.trim().toUpperCase().replace("ON-SITE", "ONSITE")
                     .replace("ON_SITE", "ONSITE");
-            mode = workMode.valueOf(normalized);
+            try {
+                mode = workMode.valueOf(normalized);
+            } catch (IllegalArgumentException ex) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid workMode: " + workModeFilter);
+            }
         }
         List<String> selectedSkills = new ArrayList<>();
         if (skills != null) selectedSkills.addAll(skills);

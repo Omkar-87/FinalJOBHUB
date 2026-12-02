@@ -6,6 +6,7 @@ import com.jobhubai.enums.workMode;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.AssertTrue;
 import lombok.Data;
 
 import java.util.List;
@@ -31,4 +32,9 @@ public class JobDetails {
     private List<String> requiredSkills;
     private List<String> preferredSkills;
     private List<String> qualifications;
+
+    @AssertTrue(message = "salaryMin must be less than or equal to salaryMax")
+    public boolean isSalaryRangeValid() {
+        return salaryMin == null || salaryMax == null || salaryMin <= salaryMax;
+    }
 }

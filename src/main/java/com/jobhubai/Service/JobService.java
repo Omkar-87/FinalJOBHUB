@@ -83,8 +83,9 @@ public class JobService {
             }
         }
 
+        String requestedSort = sortBy == null || sortBy.isBlank() ? "createdAt" : sortBy;
         String property = Set.of("createdAt", "title", "salaryMin", "salaryMax", "experienceRequired")
-                .contains(sortBy) ? sortBy : "createdAt";
+                .contains(requestedSort) ? requestedSort : "createdAt";
         Sort.Direction sortDirection = "asc".equalsIgnoreCase(direction)
                 ? Sort.Direction.ASC : Sort.Direction.DESC;
         PageRequest pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(sortDirection, property));

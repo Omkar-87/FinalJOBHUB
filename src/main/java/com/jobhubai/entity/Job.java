@@ -9,7 +9,13 @@ import lombok.*;
 import java.util.List;
 
 @Entity
-@Table(name = "jobs")
+@Table(name = "jobs", indexes = {
+        @Index(name = "idx_jobs_status", columnList = "status"),
+        @Index(name = "idx_jobs_location", columnList = "location"),
+        @Index(name = "idx_jobs_job_type", columnList = "job_type"),
+        @Index(name = "idx_jobs_company", columnList = "company_id"),
+        @Index(name = "idx_jobs_posted_by", columnList = "posted_by")
+})
 @Getter
 @Setter
 @Builder
