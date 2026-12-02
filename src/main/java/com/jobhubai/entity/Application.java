@@ -13,7 +13,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "applications",
-        uniqueConstraints = @UniqueConstraint(name = "uq_application_user_job", columnNames = {"user_id", "job_id"}))
+        uniqueConstraints = @UniqueConstraint(name = "uq_application_user_job", columnNames = {"user_id", "job_id"}),
+        indexes = @Index(name = "idx_application_job", columnList = "job_id"))
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @Setter
