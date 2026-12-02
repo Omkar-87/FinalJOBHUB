@@ -11,7 +11,6 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Resume extends Auditable {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,13 +31,21 @@ public class Resume extends Auditable {
     @Column(columnDefinition = "TEXT")
     private String education;
 
+    @Column(name = "file_name", nullable = false)
     private String fileName;
+
+    @Column(name = "original_file_name")
+    private String originalFileName;
+
+    @Column(name = "file_path", nullable = false)
     private String filePath;
+
+    @Column(name = "file_type", nullable = false)
     private String fileType;
 
-    /** Plain text extracted from the uploaded resume file (used as AI context). */
+    @Column(name = "file_size_bytes")
+    private Long fileSizeBytes;
+
     @Column(name = "extracted_text", columnDefinition = "TEXT")
     private String extractedText;
-
-
 }
