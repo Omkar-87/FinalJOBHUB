@@ -48,7 +48,7 @@ public class CompanyController {
     }
     @PatchMapping("/profile")
     public void updateCompany(
-            @RequestBody UpdateCompanyDetails dto,
+            @Valid @RequestBody UpdateCompanyDetails dto,
             Authentication authentication) {
 
         companyService.updateCompany(dto, authentication.getName());

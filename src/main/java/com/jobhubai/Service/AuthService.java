@@ -64,6 +64,7 @@ public class AuthService {
             company.setName(request.getUsername());
             company.setDescription(request.getDescription());
             company.setNetWorth(request.getNetWorth());
+            company.setUser(user);
             user.setCompany(company);
         } else {
             user.setExperience(request.getExperience());
