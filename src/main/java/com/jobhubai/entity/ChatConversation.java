@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "chat_conversations", indexes = @Index(name = "idx_chat_conversation_user", columnList = "userId"))
+@Table(name = "chat_conversations", indexes = @Index(name = "idx_chat_conversation_user", columnList = "user_id"))
 @Getter
 @Setter
 public class ChatConversation {

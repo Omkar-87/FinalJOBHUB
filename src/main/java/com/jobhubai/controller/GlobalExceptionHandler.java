@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -49,6 +50,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({NoAcessException.class, AccessDeniedException.class})
     public ResponseEntity<?> forbidden(Exception ex, HttpServletRequest request) {
         return error(HttpStatus.FORBIDDEN, "You do not have permission to perform this action", request);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<?> unauthorized(HttpServletRequest request) {
+        return error(HttpStatus.UNAUTHORIZED, "Invalid username or password", request);
     }
 
     @ExceptionHandler(ResponseStatusException.class)
