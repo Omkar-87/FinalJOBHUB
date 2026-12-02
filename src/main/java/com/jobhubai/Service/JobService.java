@@ -5,144 +5,150 @@ import com.jobhubai.Repository.JobRepo;
 import com.jobhubai.Repository.UserRepo;
 import com.jobhubai.dto.Request.JobDetails;
 import com.jobhubai.dto.Response.JobResponse;
+import com.jobhubai.dto.Response.PageResult;
 import com.jobhubai.entity.Company;
 import com.jobhubai.entity.Job;
 import com.jobhubai.entity.User;
+import com.jobhubai.enums.JobStatus;
 import com.jobhubai.enums.JobType;
+import com.jobhubai.enums.Role;
 import com.jobhubai.enums.workMode;
-import com.jobhubai.exception.NoAcessException;
 import com.jobhubai.exception.NotFound;
 import com.jobhubai.mapper.toJobResponseMapper;
-import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
-import javax.print.attribute.standard.JobStateReason;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
 @Service
+@RequiredArgsConstructor
 public class JobService {
-    final
-    UserRepo repo;
-    final
-    CompanyRepo companyRepo;
-    final
-    toJobResponseMapper toJobResponseMapper;
-    final
-    JobRepo jobRepo;
-    final
-    JOBspecification JobSpecification;
+    private final UserRepo userRepo;
+    private final CompanyRepo companyRepo;
+    private final toJobResponseMapper mapper;
+    private final JobRepo jobRepo;
+    private final JOBspecification specifications;
 
-
-
-    public JobService(UserRepo repo, CompanyRepo companyRepo, toJobResponseMapper toJobResponseMapper, JobRepo jobRepo, JOBspecification JobSpecification) {
-        this.repo = repo;
-        this.companyRepo = companyRepo;
-        this.toJobResponseMapper = toJobResponseMapper;
-        this.jobRepo = jobRepo;
-        this.JobSpecification = JobSpecification;
-    }
-
-    public JobResponse createJobs(JobDetails jobDetails, String name) {
-        User user=repo.findByUsername(name);
-        if(user==null)
-        {
-            throw new NotFound("User not found");
+    @Transactional
+    public JobResponse createJobs(JobDetails details, String username) {
+        User recruiter = requireRecruiter(username);
+        Company company = companyRepo.findByUser(recruiter);
+        if (company == null) {
+            throw new NotFound("Company not found for recruiter");
         }
-        Company company=companyRepo.findByUser(user);
-        if(company==null)
-        {
-            throw new NotFound("Company not found");
-        }
-        Job job=toJobResponseMapper.toEntity(jobDetails);
-
+        Job job = mapper.toEntity(details);
         job.setCompany(company);
+        job.setPostedBy(recruiter);
+        return mapper.toResponse(jobRepo.save(job));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult<JobResponse> findJobs(
+            String keyword, String title, String location,
+            Long salaryMin, Long salaryMax, List<JobType> jobTypes,
+            Integer experienceRequired, workMode mode, List<String> skills,
+            String company, Integer postedWithinHours, int page, int pageSize,
+            String sortBy, String direction) {
+
+        if (salaryMin != null && salaryMax != null && salaryMin > salaryMax) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "salaryMin must be less than or equal to salaryMax");
+        }
+        int safePage = Math.max(1, page);
+        int safeSize = Math.min(100, Math.max(1, pageSize));
+        Specification<Job> spec = (root, query, cb) -> cb.equal(root.get("status"), JobStatus.OPEN);
+
+        if (hasText(keyword)) spec = spec.and(specifications.keyword(keyword));
+        if (hasText(title)) spec = spec.and(specifications.title(title));
+        if (hasText(location)) spec = spec.and(specifications.location(location));
+        if (salaryMin != null) spec = spec.and(specifications.salaryAtLeast(salaryMin));
+        if (salaryMax != null) spec = spec.and(specifications.salaryAtMost(salaryMax));
+        if (jobTypes != null && !jobTypes.isEmpty()) spec = spec.and(specifications.jobTypes(jobTypes));
+        if (experienceRequired != null) spec = spec.and(specifications.experience(experienceRequired));
+        if (mode != null) spec = spec.and(specifications.workMode(mode));
+        if (hasText(company)) spec = spec.and(specifications.company(company));
+        if (postedWithinHours != null && postedWithinHours > 0) {
+            spec = spec.and(specifications.postedWithinHours(postedWithinHours));
+        }
+        if (skills != null) {
+            for (String skill : skills) {
+                if (hasText(skill)) spec = spec.and(specifications.skill(skill));
+            }
+        }
+
+        String property = Set.of("createdAt", "title", "salaryMin", "salaryMax", "experienceRequired")
+                .contains(sortBy) ? sortBy : "createdAt";
+        Sort.Direction sortDirection = "asc".equalsIgnoreCase(direction)
+                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        PageRequest pageable = PageRequest.of(safePage - 1, safeSize, Sort.by(sortDirection, property));
+        Page<Job> results = jobRepo.findAll(spec, pageable);
+        return PageResult.<JobResponse>builder()
+                .items(results.getContent().stream().map(mapper::toResponse).toList())
+                .page(safePage)
+                .pageSize(safeSize)
+                .totalItems(results.getTotalElements())
+                .totalPages(results.getTotalPages())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public List<JobResponse> findRecruiterJobs(String username) {
+        User recruiter = requireRecruiter(username);
+        return jobRepo.findByPostedByIdOrderByCreatedAtDesc(recruiter.getId())
+                .stream().map(mapper::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public JobResponse findIndividualJob(Long id) {
+        Job job = jobRepo.findById(id)
+                .orElseThrow(() -> new NotFound("Job not found"));
+        return mapper.toResponse(job);
+    }
+
+    @Transactional
+    public JobResponse updateJob(String username, JobDetails details, Long id) {
+        User recruiter = requireRecruiter(username);
+        Job job = jobRepo.findById(id).orElseThrow(() -> new NotFound("Job not found"));
+        requireOwnership(job, recruiter);
+        mapper.updateEntity(job, details);
+        return mapper.toResponse(jobRepo.save(job));
+    }
+
+    @Transactional
+    public void deleteJob(String username, Long id) {
+        User recruiter = requireRecruiter(username);
+        Job job = jobRepo.findById(id).orElseThrow(() -> new NotFound("Job not found"));
+        requireOwnership(job, recruiter);
+        // Close rather than hard-delete so existing applications retain their job reference.
+        job.setStatus(JobStatus.CLOSED);
         jobRepo.save(job);
-        JobResponse jobResponse= toJobResponseMapper.toResponse(job);
-        return jobResponse;
-
-
-
     }
 
-
-    public List<JobResponse> findJobs(@Valid String keyWord, String title, String description, Long salaryMin, Long salaryMax, String location, JobType jobType, Integer experience, Company company, workMode workMode, String skill,Integer datePosted) {
-        Specification<Job> spec=Specification.where(null);
-        if(keyWord!=null&&!keyWord.isBlank())
-        {
-            spec=spec.and(JobSpecification.Keyword(keyWord));
+    private User requireRecruiter(String username) {
+        User user = userRepo.findByUsername(username);
+        if (user == null) throw new NotFound("User not found");
+        if (user.getRole() != Role.EMPLOYER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Recruiter access required");
         }
-
-        if(salaryMax!=null&&!salaryMax.describeConstable().isEmpty())
-        {
-            spec=spec.and(JobSpecification.SalaryMax(salaryMax));
-        }
-        if(salaryMin!=null&&!salaryMin.describeConstable().isEmpty())
-        {
-            spec=spec.and(JobSpecification.SalaryMin(salaryMin));
-        }
-
-        if(jobType!=null)
-        {
-            spec=spec.and(JobSpecification.JobType(jobType));
-        }
-        if(experience!=null)
-        {
-            spec=spec.and(JobSpecification.Experience(experience));
-        }
-
-        if(workMode!=null)
-        {
-            spec=spec.and(JobSpecification.WorkMode(workMode));
-        }
-        if(skill!=null&&!skill.isBlank())
-        {
-            spec=spec.and(JobSpecification.Skill(skill));
-        }
-        if(datePosted!=null)
-        {
-            spec=spec.and(JobSpecification.timeStamp(datePosted));
-        }
-        return jobRepo.findAll(spec).stream().map(toJobResponseMapper::toResponse).toList();
-
+        return user;
     }
 
-    public JobResponse findIndividualJob(@Valid Long id) {
-        Optional<Job> job1=jobRepo.findById(id);
-        if(job1.isEmpty())
-        {
-            throw new NotFound("Job Not found");
-        }
-        Job job=job1.get();
-        return toJobResponseMapper.toResponse(job);
-
+    private void requireOwnership(Job job, User recruiter) {
+        boolean owns = job.getPostedBy() != null
+                ? job.getPostedBy().getId().equals(recruiter.getId())
+                : recruiter.getUsername().equals(job.getCreatedBy());
+        if (!owns) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this job");
+        if (job.getPostedBy() == null) job.setPostedBy(recruiter);
     }
 
-    public JobResponse updateJob(String name,JobDetails jobDetails,Long id) {
-        User user=repo.findByUsername(name);
-        if(user==null)
-        {
-            throw new NotFound("User not found");
-        }
-        Optional<Job> job1=jobRepo.findById(id);
-        if(job1.isEmpty())
-        {
-            throw new NotFound("Job not found");
-        }
-        Job job=job1.get();
-        if(!job.getCreatedBy().equals(name))
-        {
-            throw new NoAcessException("Cannot be Acessed");
-        }
-        toJobResponseMapper.updateEntity(job,jobDetails);
-        Job updatedJob=jobRepo.save(job);
-        return toJobResponseMapper.toResponse(updatedJob);
-
-
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 }
