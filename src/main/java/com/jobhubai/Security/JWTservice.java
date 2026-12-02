@@ -1,4 +1,4 @@
-package com.jobhubai.security;
+package com.jobhubai.Security;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;

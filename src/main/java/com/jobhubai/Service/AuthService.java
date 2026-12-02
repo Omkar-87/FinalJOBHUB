@@ -186,9 +186,6 @@ public class AuthService {
     }
 
 
-    // =========================
-    // CONFIRM NEW PASSWORD
-    // =========================
 
     public String confirm(
             @Valid NewPassword newPassword) {
