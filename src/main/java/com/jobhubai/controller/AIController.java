@@ -15,7 +15,7 @@ public class AIController {
 
     private final AIServic aiServic;
 
-    // Constructor injection
+
     public AIController(AIServic aiServic) {
         this.aiServic = aiServic;
     }
