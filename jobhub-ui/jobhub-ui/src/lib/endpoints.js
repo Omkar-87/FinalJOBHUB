@@ -28,6 +28,8 @@ export const ENDPOINTS = {
 
   recruiterDashboard: '/api/recruiter/stats',
   postJob: '/api/jobs',
+  jobDetails: '/api/jobs/:id',
+  updateJob: '/api/jobs/:id',
   myJobs: '/api/jobs/mine',
   deleteJob: '/api/jobs/:id',
   recruiterApplications: '/api/applications/recruiter',
