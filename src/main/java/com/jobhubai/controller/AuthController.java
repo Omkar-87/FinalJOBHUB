@@ -23,9 +23,7 @@ public class AuthController {
     private final AuthService authService;
 
 
-    // =========================
-    // REGISTER
-    // =========================
+
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -36,9 +34,7 @@ public class AuthController {
     }
 
 
-    // =========================
-    // LOGIN
-    // =========================
+
 
     @PostMapping("/login")
     public AuthResponse login(
@@ -48,9 +44,7 @@ public class AuthController {
     }
 
 
-    // =========================
-    // FORGOT PASSWORD
-    // =========================
+
 
     @PostMapping("/forgot-password")
     public String forgotPassword(
@@ -60,9 +54,6 @@ public class AuthController {
     }
 
 
-    // =========================
-    // RESET PASSWORD
-    // =========================
 
     @PostMapping("/reset-password")
     public String resetPassword(
