@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.*;
 public class AIController {
     private final AIServic aiService;
 
-    private final AIServic aiServic;
 
 
-    public AIController(AIServic aiServic) {
-        this.aiServic = aiServic;
+    public AIController(AIServic aiService) {
+        this.aiService = aiService;
+        aiService = null;
     }
 
     @PostMapping("/chat")

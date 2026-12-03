@@ -70,15 +70,18 @@ public class JOBspecification {
 
     public Specification<Job> skill(String value) {
         String pattern = contains(value);
+
         return (root, query, cb) -> {
             var skills = root.join("skills", JoinType.LEFT);
             var required = root.join("requiredSkills", JoinType.LEFT);
             var preferred = root.join("preferredSkills", JoinType.LEFT);
+
             query.distinct(true);
+
             return cb.or(
-                    cb.like(cb.lower(skills), pattern),
-                    cb.like(cb.lower(required), pattern),
-                    cb.like(cb.lower(preferred), pattern)
+                    cb.like(cb.lower(skills.as(String.class)), pattern),
+                    cb.like(cb.lower(required.as(String.class)), pattern),
+                    cb.like(cb.lower(preferred.as(String.class)), pattern)
             );
         };
     }
