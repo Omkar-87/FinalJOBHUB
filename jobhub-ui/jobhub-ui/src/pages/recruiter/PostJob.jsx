@@ -67,7 +67,7 @@ export default function PostJob() {
     if (format === 'italic') inserted = `*${selected}*`
     if (format === 'code') inserted = `\x60${selected}\x60`
     if (format === 'link') inserted = `[${selected}](https://)`
-    if (format === 'list') inserted = selected.split('\\n').map((line) => `- ${line}`).join('\\n')
+    if (format === 'list') inserted = selected.split('\n').map((line) => `- ${line}`).join('\n')
     const next = form.description.slice(0, start) + inserted + form.description.slice(end)
     set('description', next)
     requestAnimationFrame(() => {
