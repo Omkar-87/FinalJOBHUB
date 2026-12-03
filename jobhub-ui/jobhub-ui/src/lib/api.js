@@ -300,13 +300,34 @@ export const api = {
     if (key === 'toggleSaveJob') payload = { jobId: body?.jobId ?? params.id }
     if (key === 'updateCandidateProfile') payload = profilePayload(body)
     if (key === 'postJob') {
+      const numberValue = (value) => {
+        if (value == null || value === '') return null
+        const parsed = Number(String(value).replace(/[^\\d.]/g, ''))
+        return Number.isFinite(parsed) ? parsed : null
+      }
+      const years = String(body?.experience || '').match(/\\d+/)?.[0]
+      const mode = String(body?.workMode || '')
       payload = {
         ...body,
-        jobType: String(body?.jobType || 'FULL_TIME').toUpperCase().replace(/[\s-]+/g, '_'),
-        workMode: body?.workMode ? String(body.workMode).toUpperCase().replace(/[\s-]+/g, '_') : null,
+        jobType: String(body?.jobType || 'FULL_TIME').toUpperCase().replace(/[\\s-]+/g, '_'),
+        workMode: !mode || mode.includes('/') ? null : mode.toUpperCase().replace(/[\\s-]+/g, '_'),
+        salaryMin: numberValue(body?.salaryMin),
+        salaryMax: numberValue(body?.salaryMax),
+        experienceRequired: years ? Number(years) : null,
         status: String(body?.status || '').toUpperCase() === 'DRAFT' ? 'CLOSED' : 'OPEN',
       }
+      delete payload.company
       delete payload.department
+      delete payload.experience
+    }
+    if (key === 'updateCompanyProfile') {
+      payload = {
+        name: body?.name,
+        description: body?.description,
+        location: body?.location,
+        website: body?.website,
+        netWorth: body?.netWorth ?? (body?.size ? Number(body.size) : null),
+      }
     }
     if (key === 'chatSend') payload = { message: body?.message, conversationId: body?.sessionId ?? body?.conversationId ?? null }
     if (key === 'updateApplicationStatus') {
