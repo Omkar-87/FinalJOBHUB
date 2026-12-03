@@ -196,11 +196,11 @@ export default function MyJobs() {
         <td className="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant">{j.posted}</td>
         <td className="py-space-md px-space-lg text-right">
           <div className="inline-flex items-center justify-end gap-space-xs">
-            {/* TODO: View / Edit -> navigate to your job detail / edit screens */}
-            <button className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="View" type="button">
+            
+            <button className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="View job" aria-label={`View ${j.title}`} onClick={() => navigate(`/recruiter/post-job?edit=${j.id}`)} type="button">
               <span className="material-symbols-outlined text-[18px]">visibility</span>
             </button>
-            <button className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Edit" type="button">
+            <button className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Edit job" aria-label={`Edit ${j.title}`} onClick={() => navigate(`/recruiter/post-job?edit=${j.id}`)} type="button">
               <span className="material-symbols-outlined text-[18px]">edit</span>
             </button>
             <button onClick={() => deleteJob(j.id)} className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/30 transition-colors" title="Delete" type="button">
