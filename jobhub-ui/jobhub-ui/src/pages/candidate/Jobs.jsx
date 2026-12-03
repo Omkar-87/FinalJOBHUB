@@ -4,16 +4,19 @@ import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 
 export default function Jobs({ savedOnly = false }) {
+  const [search, setSearch] = useState('')
   const preferences = (() => {
     try { return JSON.parse(localStorage.getItem('jobhub.jobPreferences') || '{}') } catch { return {} }
   })()
   const query = savedOnly ? undefined : {
+    keyword: search.trim() || undefined,
     location: preferences.location || undefined,
     jobType: preferences.jobType || undefined,
     workMode: preferences.workMode || undefined,
+    page: 1,
+    pageSize: 20,
   }
   const { data: jobs, loading, error, refetch } = useApi(savedOnly ? 'savedJobs' : 'recommendedJobs', [], { query })
-  const [search, setSearch] = useState('')
   const [busyId, setBusyId] = useState(null)
   const [notice, setNotice] = useState('')
   const filtered = useMemo(() => jobs.filter((job) =>
