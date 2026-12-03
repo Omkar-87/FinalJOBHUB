@@ -47,8 +47,6 @@ public class AuthService {
     @Autowired
     AuthenticationManager authenticationManager;
 
-    @Autowired
-    EmailService emailService;
 
     private final BCryptPasswordEncoder encoder =
             new BCryptPasswordEncoder();
@@ -196,7 +194,6 @@ public class AuthService {
             resetPassword.setUsed(false);
 
             resetRepo.save(resetPassword);
-            emailService.sendPasswordResetEmail(resetPass.getEmail(), tokenString);
         }
 
         return "If an account exists for that email, password reset instructions have been sent.";
