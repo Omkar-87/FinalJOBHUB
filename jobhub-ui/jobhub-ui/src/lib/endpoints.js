@@ -37,6 +37,6 @@ export const ENDPOINTS = {
   candidates: '/api/applications/recruiter',
   analytics: '/api/recruiter/stats',
 
-  companyProfile: '/api/company/:name',
+  companyProfile: '/api/company/profile',
   updateCompanyProfile: '/api/company/profile',
 }
