@@ -69,6 +69,7 @@ export default function App() {
           <Route path="/recruiter/candidates" element={<Candidates />} />
           <Route path="/recruiter/analytics" element={<Analytics />} />
           <Route path="/recruiter/company" element={<RecruiterCompanyProfile />} />
+          <Route path="/recruiter/assistant" element={<AiChatAssistant role="recruiter" />} />
           <Route path="/recruiter/settings" element={<ComingSoon />} />
         </Route>
       </Route>
