@@ -31,6 +31,7 @@ export default function RecruiterApplications() {
   const [job, setJob] = useState('all')
   const [status, setStatus] = useState('all')
   const [minScore, setMinScore] = useState('all')
+  const [selectedApplication, setSelectedApplication] = useState(null)
 
   const jobTitles = [...new Set(apps.map((a) => a.job))]
   const avgScore = apps.length ? Math.round(apps.reduce((s, a) => s + a.score, 0) / apps.length) : 0
@@ -142,7 +143,7 @@ export default function RecruiterApplications() {
                     <span className={STATUS_BADGE[item.status]}>{item.status}</span>
                   </div>
                   <div className="col-span-1 text-right">
-                    <button className="view-app-btn font-label-md text-label-md text-on-surface hover:text-primary transition-colors whitespace-nowrap" type="button" onClick={() => { /* TODO: open application detail for item.id */ }}>View Application</button>
+                    <button className="view-app-btn font-label-md text-label-md text-on-surface hover:text-primary transition-colors whitespace-nowrap" type="button" onClick={() => setSelectedApplication(item)}>View Application</button>
                   </div>
                 </div>
             ))}
@@ -156,6 +157,24 @@ export default function RecruiterApplications() {
           </div>
         </div>
       </div>
+      {selectedApplication && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedApplication(null) }}>
+          <section className="w-full max-w-lg rounded-2xl bg-surface-container p-space-lg shadow-xl" role="dialog" aria-modal="true" aria-labelledby="application-detail-title">
+            <h2 id="application-detail-title" className="font-headline-sm text-headline-sm text-on-surface">Application details</h2>
+            <div className="mt-space-md flex flex-col gap-space-sm text-body-sm text-on-surface">
+              <p><span className="text-on-surface-variant">Candidate: </span>{selectedApplication.name}</p>
+              <p><span className="text-on-surface-variant">Headline: </span>{selectedApplication.headline}</p>
+              <p><span className="text-on-surface-variant">Job: </span>{selectedApplication.job}</p>
+              <p><span className="text-on-surface-variant">Location: </span>{selectedApplication.location || 'Not provided'}</p>
+              <p><span className="text-on-surface-variant">Applied: </span>{selectedApplication.applied || 'Not provided'}</p>
+              <p><span className="text-on-surface-variant">Status: </span>{selectedApplication.status}</p>
+            </div>
+            <div className="mt-space-lg flex justify-end">
+              <button className="rounded-lg bg-primary-container px-space-md py-space-sm text-on-primary-container" type="button" onClick={() => setSelectedApplication(null)}>Close</button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   )
 }
