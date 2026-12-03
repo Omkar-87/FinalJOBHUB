@@ -223,7 +223,8 @@ async function request(method, url, { body, query, isForm } = {}) {
     if (Array.isArray(value)) value.forEach((item) => search.append(key, item))
     else if (value != null) search.set(key, value)
   }
-  const qs = search.size ? `?${search}` : ''
+  const queryString = search.toString()
+  const qs = queryString ? `?${queryString}` : ''
   const headers = {}
   const token = getToken()
   if (token && token !== 'demo-token') headers.Authorization = `Bearer ${token}`
