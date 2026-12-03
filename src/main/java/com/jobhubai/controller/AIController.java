@@ -12,7 +12,12 @@ import org.springframework.web.bind.annotation.*;
 public class AIController {
     private final AIServic aiService;
 
-    public AIController(AIServic aiService) { this.aiService = aiService; }
+    private final AIServic aiServic;
+
+
+    public AIController(AIServic aiServic) {
+        this.aiServic = aiServic;
+    }
 
     @PostMapping("/chat")
     public ChatResponse chat(@Valid @RequestBody ChatRequest request, Authentication authentication) {
