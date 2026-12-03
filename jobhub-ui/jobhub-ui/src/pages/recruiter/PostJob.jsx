@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 
 export default function PostJob() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const editId = searchParams.get('edit')
   const [form, setForm] = useState({
     "title": "Staff Frontend Engineer",
     "company": "Linear",
@@ -26,6 +28,33 @@ export default function PostJob() {
     { value: 'Draft', title: 'Draft', desc: 'Save internally for team review before publishing.' },
   ]
 
+  const [loadingJob, setLoadingJob] = useState(false)
+  useEffect(() => {
+    if (!editId) return
+    let active = true
+    setLoadingJob(true)
+    api.get('jobDetails', { params: { id: editId } }).then((job) => {
+      if (!active) return
+      setForm({
+        title: job.title || '',
+        company: job.companyName || job.company?.name || '',
+        location: job.location || '',
+        jobType: String(job.jobType || 'FULL_TIME').replaceAll('_', ' '),
+        workMode: job.workMode ? ({ ONSITE: 'On-site' }[job.workMode] || String(job.workMode).toLowerCase().replace(/^./, (letter) => letter.toUpperCase())) : '',
+        experience: job.experienceRequired == null ? '' : `${job.experienceRequired} years`,
+        salaryMin: job.salaryMin == null ? '' : String(job.salaryMin),
+        salaryMax: job.salaryMax == null ? '' : String(job.salaryMax),
+        description: job.description || '',
+      })
+      setRequiredSkills(job.requiredSkills || job.skills || [])
+      setPreferredSkills(job.preferredSkills || [])
+      setStatus(job.status === 'OPEN' ? 'Active' : 'Draft')
+    }).catch((error) => alert(error.message || 'Could not load this job for editing')).finally(() => {
+      if (active) setLoadingJob(false)
+    })
+    return () => { active = false }
+  }, [editId])
+
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
 
   // Enter in a skill box adds a chip
@@ -46,7 +75,7 @@ export default function PostJob() {
     e.preventDefault()
     setSaving(true)
     try {
-      await api.send('postJob', { method: 'POST', body: { ...form, requiredSkills, preferredSkills, status: nextStatus } })
+      await api.send(editId ? 'updateJob' : 'postJob', { method: editId ? 'PUT' : 'POST', params: { id: editId }, body: { ...form, requiredSkills, preferredSkills, status: nextStatus } })
       navigate('/recruiter/jobs')
     } catch (err) {
       alert(err.message || 'Could not save the job')
@@ -63,19 +92,20 @@ export default function PostJob() {
             <div className="flex items-center gap-space-sm">
               <span className="font-label-sm text-label-sm uppercase text-primary tracking-wider">Recruiter Workspace</span>
               <span className="text-on-surface-variant font-label-sm text-label-sm">/</span>
-              <span className="font-label-sm text-label-sm uppercase text-on-surface-variant">New Listing</span>
+              <span className="font-label-sm text-label-sm uppercase text-on-surface-variant">{editId ? 'Edit Listing' : 'New Listing'}</span>
             </div>
-            <h1 className="font-headline-lg text-headline-lg text-on-surface">Post a Job</h1>
+            <h1 className="font-headline-lg text-headline-lg text-on-surface">{editId ? 'Edit Job' : 'Post a Job'}</h1>
             <p className="font-body-md text-body-md text-on-surface-variant">Create a new job listing to attract top engineering and product talent.</p>
           </div>
           <div className="flex items-center gap-space-sm shrink-0">
             <button className="px-space-md py-space-sm rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors" type="button" onClick={(e) => submit(e, 'Draft')} disabled={saving}>Save Draft</button>
             <button className="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-label-md text-label-md transition-colors shadow-sm" type="button" onClick={(e) => submit(e, status)} disabled={saving}>
               <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-              <span>Publish Job</span>
+              <span>{saving ? 'Saving…' : editId ? 'Save Changes' : 'Publish Job'}</span>
             </button>
           </div>
         </div>
+        {loadingJob && <p className="mb-space-md text-on-surface-variant">Loading job…</p>}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
           <form className="lg:col-span-8 flex flex-col gap-space-lg" onSubmit={(e) => submit(e, status)}>
             <section className="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-md">
