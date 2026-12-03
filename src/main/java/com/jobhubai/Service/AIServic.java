@@ -21,6 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Service
 public class AIServic {
@@ -35,6 +37,44 @@ public class AIServic {
         this.chatConversationRepo = chatConversationRepo;
         this.chatMessageRepo = chatMessageRepo;
         this.repo = repo;
+    }
+
+    public List<Map<String, Object>> getConversations(String username) {
+        User user = repo.findByUsername(username);
+        if (user == null) throw new NotFound("User not found");
+        return chatConversationRepo.findByUserId(user.getId()).stream()
+                .sorted((left, right) -> right.getCreatedAt().compareTo(left.getCreatedAt()))
+                .map(conversation -> {
+                    String title = chatMessageRepo
+                            .findTop20ByConversationIdOrderByCreatedAtDesc(conversation.getId()).stream()
+                            .filter(message -> "user".equals(message.getRole()))
+                            .map(ChatMessage::getContent)
+                            .findFirst()
+                            .orElse("New conversation");
+                    if (title.length() > 72) title = title.substring(0, 69) + "...";
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", conversation.getId());
+                    item.put("title", title);
+                    item.put("createdAt", conversation.getCreatedAt());
+                    return item;
+                })
+                .toList();
+    }
+
+    public List<Map<String, String>> getConversationMessages(Long conversationId, String username) {
+        User user = repo.findByUsername(username);
+        if (user == null) throw new NotFound("User not found");
+        ChatConversation conversation = chatConversationRepo.findByIdAndUserId(conversationId, user.getId())
+                .orElseThrow(() -> new NotFound("Conversation not found"));
+        List<ChatMessage> messages = new ArrayList<>(
+                chatMessageRepo.findTop20ByConversationIdOrderByCreatedAtDesc(conversation.getId()));
+        Collections.reverse(messages);
+        return messages.stream().map(message -> {
+            Map<String, String> item = new LinkedHashMap<>();
+            item.put("role", message.getRole());
+            item.put("text", message.getContent());
+            return item;
+        }).toList();
     }
 
     public ChatResponse chat(ChatRequest chatRequest, String name) {
