@@ -13,6 +13,8 @@ export const ENDPOINTS = {
   candidateDashboard: '/api/candidate/dashboard',
   recommendedJobs: '/api/jobs',
   toggleSaveJob: '/api/saved-jobs',
+  savedJobs: '/api/saved-jobs',
+  applyJob: '/api/applications',
   myApplications: '/api/applications/my',
   candidateProfile: '/api/profile',
   updateCandidateProfile: '/api/profile',
