@@ -43,7 +43,11 @@ public class AIServic {
         User user = repo.findByUsername(username);
         if (user == null) throw new NotFound("User not found");
         return chatConversationRepo.findByUserId(user.getId()).stream()
-                .sorted((left, right) -> right.getCreatedAt().compareTo(left.getCreatedAt()))
+                .sorted((left, right) -> {
+                    if (left.getCreatedAt() == null) return 1;
+                    if (right.getCreatedAt() == null) return -1;
+                    return right.getCreatedAt().compareTo(left.getCreatedAt());
+                })
                 .map(conversation -> {
                     String title = chatMessageRepo
                             .findTop20ByConversationIdOrderByCreatedAtDesc(conversation.getId()).stream()
