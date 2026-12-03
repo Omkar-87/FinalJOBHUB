@@ -9,6 +9,7 @@ import ComingSoon from './components/ComingSoon'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 import CompaniesDirectory from './pages/public/CompaniesDirectory'
+import Landing from './pages/public/Landing'
 
 import CandidateDashboard from './pages/candidate/CandidateDashboard'
 import MyApplications from './pages/candidate/MyApplications'
@@ -27,7 +28,7 @@ import RecruiterCompanyProfile from './pages/recruiter/RecruiterCompanyProfile'
 
 function Home() {
   const { user } = useAuth()
-  return <Navigate to={user ? homeFor(user) : '/login'} replace />
+  return user ? <Navigate to={homeFor(user)} replace /> : <Landing />
 }
 
 export default function App() {
