@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AnimatedOutlet from './AnimatedOutlet'
 import RouteProgress from './RouteProgress'
@@ -13,6 +13,7 @@ const NAV = [
   { to: '/recruiter/candidates', icon: 'group', label: 'Candidates' },
   { to: '/recruiter/analytics', icon: 'bar_chart', label: 'Analytics' },
   { to: '/recruiter/company', icon: 'domain', label: 'Company Profile' },
+  { to: '/recruiter/assistant', icon: 'auto_awesome', label: 'AI Assistant' },
   { to: '/recruiter/settings', icon: 'settings', label: 'Settings' },
 ]
 
@@ -20,6 +21,7 @@ const initials = (name = '') => name.split(' ').map((p) => p[0]).slice(0, 2).joi
 
 export default function RecruiterLayout() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   return (
     <motion.div
       className="bg-surface min-h-screen"
@@ -85,20 +87,20 @@ export default function RecruiterLayout() {
             <span className="text-on-surface font-label-md text-label-md">JOBHUB AI</span>
           </div>
           <div className="flex items-center gap-space-md">
-            <div className="flex items-center gap-space-sm px-space-md py-space-xs rounded-xl bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm w-56 justify-between">
+            <button type="button" onClick={() => navigate('/recruiter/jobs')} className="flex items-center gap-space-sm px-space-md py-space-xs rounded-xl bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm w-56 justify-between hover:bg-surface-container-high">
               <span className="flex items-center gap-space-xs">
                 <span className="material-symbols-outlined text-[16px]">search</span>
                 <span>Search...</span>
               </span>
-              <span className="font-label-sm text-label-sm">⌘K</span>
-            </div>
-            {/* TODO: hook this to your recruiter-side AI assistant when you add one */}
-            <button
-              type="button"
-              className="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md"
-            >
+              <span>Open job listings</span>
+            </button>
+            <button type="button" onClick={() => navigate('/recruiter/assistant')} className="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md">
               <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
               <span>JOBHUB AI</span>
+            </button>
+            <button type="button" onClick={() => navigate('/recruiter/applications')} className="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md">
+              <span className="material-symbols-outlined text-[16px]">description</span>
+              <span>Review Applications</span>
             </button>
             <UserMenu avatarClass="w-8 h-8 rounded-full bg-primary flex items-center justify-center" />
           </div>

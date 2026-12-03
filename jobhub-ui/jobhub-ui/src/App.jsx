@@ -9,10 +9,12 @@ import ComingSoon from './components/ComingSoon'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 import CompaniesDirectory from './pages/public/CompaniesDirectory'
+import Landing from './pages/public/Landing'
 
 import CandidateDashboard from './pages/candidate/CandidateDashboard'
 import MyApplications from './pages/candidate/MyApplications'
 import CandidateProfile from './pages/candidate/CandidateProfile'
+import Jobs from './pages/candidate/Jobs'
 import Resume from './pages/candidate/Resume'
 import AiChatAssistant from './pages/candidate/AiChatAssistant'
 
@@ -26,7 +28,7 @@ import RecruiterCompanyProfile from './pages/recruiter/RecruiterCompanyProfile'
 
 function Home() {
   const { user } = useAuth()
-  return <Navigate to={user ? homeFor(user) : '/login'} replace />
+  return user ? <Navigate to={homeFor(user)} replace /> : <Landing />
 }
 
 export default function App() {
@@ -50,9 +52,9 @@ export default function App() {
           <Route path="/candidate/resume" element={<Resume />} />
           <Route path="/candidate/assistant" element={<AiChatAssistant />} />
           {/* no screen in the Stitch export for these yet */}
-          <Route path="/candidate/jobs" element={<ComingSoon />} />
-          <Route path="/candidate/saved" element={<ComingSoon />} />
-          <Route path="/candidate/recommendations" element={<ComingSoon />} />
+          <Route path="/candidate/jobs" element={<Jobs />} />
+          <Route path="/candidate/saved" element={<Jobs savedOnly />} />
+          <Route path="/candidate/recommendations" element={<Jobs />} />
           <Route path="/candidate/settings" element={<ComingSoon />} />
         </Route>
       </Route>
@@ -67,6 +69,7 @@ export default function App() {
           <Route path="/recruiter/candidates" element={<Candidates />} />
           <Route path="/recruiter/analytics" element={<Analytics />} />
           <Route path="/recruiter/company" element={<RecruiterCompanyProfile />} />
+          <Route path="/recruiter/assistant" element={<AiChatAssistant role="recruiter" />} />
           <Route path="/recruiter/settings" element={<ComingSoon />} />
         </Route>
       </Route>

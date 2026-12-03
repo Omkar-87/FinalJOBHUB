@@ -15,4 +15,8 @@ public class CompanyDetails {
     private String website;
 
     private String location;
+
+    private String industry;
+
+    private String size;
 }

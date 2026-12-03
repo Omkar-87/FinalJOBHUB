@@ -1,43 +1,51 @@
-# JOBHUB AI — React + Vite frontend
+# JOBHUB AI frontend
 
-Built from your Stitch export ("Obsidian Editorial" design system), 15 screens, with animated page transitions.
+React + Vite frontend for the Spring Boot API in this repository.
 
-## Run
+## Run locally
+
+1. Configure the backend environment variables from the repository-root `BACKEND_SETUP.md` and start Spring Boot on port 8080.
+2. From this directory, run:
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev
 ```
 
-`vite.config.js` proxies `/api/*` to `http://localhost:8080` (your Spring Boot app), so no CORS setup is needed in dev.
+Vite forwards `/api/*` requests to `http://localhost:8080`. The frontend stores the JWT returned by the backend and sends it as a bearer token.
 
-## Connect your backend — one file
+## Sign in
 
-Open **`src/lib/endpoints.js`** and paste each URL next to its `// TODO`. Every entry documents the HTTP method,
-what the UI sends and what it expects back. While an endpoint is `''`, that screen keeps using the mock data in
-`src/data/mock.js`, so you can wire things up one endpoint at a time.
+The backend authenticates by username. Registration asks for a username; use the same username on the login screen. The backend roles `EMPLOYEE` and `EMPLOYER` are presented as candidate and recruiter in the UI.
 
-- JWT: after login the token is stored and sent as `Authorization: Bearer <token>` (see `src/lib/api.js`).
-- Roles: login response `user.role` = `CANDIDATE` | `RECRUITER` (the `ROLE_` prefix is stripped automatically).
-- **Demo mode** (login endpoint empty): any credentials work. An email containing `recruit` opens the recruiter side.
+## Connected screens
+
+The frontend calls the existing authentication, company directory, candidate dashboard/profile/resume, job listing and management, application, saved-job, recruiter stats, and AI chat APIs. AI conversation history is backed by authenticated read-only routes under `/api/ai/conversations`.
+
+The UI adapts Spring response DTOs to the shapes used by its screens in `src/lib/api.js`; route mappings are in `src/lib/endpoints.js`.
+
+## Backend limitations reflected in the UI
+
+- The candidate dashboard job list uses the public open-jobs endpoint; the backend does not currently calculate personalized recommendations.
+- Recruiter candidate cards are derived from applicants to the recruiter’s jobs; there is no global candidate search or AI match score endpoint.
+- Recruiter analytics can show aggregate status counts, but the backend does not return date-based trends or applications grouped by job.
+- The backend supports `OPEN` and `CLOSED` job states; it does not store a separate draft state.
+
+Other routes marked “Coming soon” in the UI do not have screens yet.
 
 ## Routes
 
 | Path | Screen |
 | --- | --- |
-| `/login`, `/register` | Auth |
+| `/login`, `/register` | Authentication |
 | `/companies` | Public companies directory |
-| `/candidate/dashboard` `applications` `profile` `resume` `assistant` | Candidate workspace |
-| `/recruiter/dashboard` `post-job` `jobs` `applications` `candidates` `analytics` `company` | Recruiter workspace |
-| `/candidate/{jobs,saved,recommendations,settings}`, `/recruiter/settings` | "Coming soon" placeholders (no screen in the export) |
+| `/candidate/dashboard`, `applications`, `profile`, `resume`, `assistant` | Candidate workspace |
+| `/recruiter/dashboard`, `post-job`, `jobs`, `applications`, `candidates`, `analytics`, `company` | Recruiter workspace |
 
-## Page transitions
+## Source layout
 
-`src/components/AnimatedOutlet.jsx` (fade + slide, edit the `variants`), `RouteProgress.jsx` (top bar),
-and the sliding sidebar highlight in `CandidateLayout.jsx` / `RecruiterLayout.jsx`.
-
-## Where things live
-
-- `src/pages/**` — one file per screen. The comment block at the top of each component says which endpoint it reads and the shape it expects.
-- `src/data/mock.js` — mock data; the **shape** of each export is the shape your API should return.
-- `src/context/AuthContext.jsx` — login / register / logout + persisted user.
+- `src/pages/**` — screens
+- `src/lib/endpoints.js` — backend route map
+- `src/lib/api.js` — HTTP client and DTO adapters
+- `src/context/AuthContext.jsx` — authentication and persisted user
+- `src/data/mock.js` — offline fallback data
