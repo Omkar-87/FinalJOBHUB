@@ -23,7 +23,7 @@ const dateLabel = (value) => value ? new Date(value).toLocaleDateString() : ''
 function mapJob(job = {}) {
   return {
     ...job,
-    id: job.id,
+    id: job.jobId ?? job.id,
     logo: initials(job.companyName || job.company?.name || 'Job'),
     title: job.title || '',
     company: job.companyName || job.company?.name || '',
@@ -69,7 +69,7 @@ function normalize(key, data) {
     location: company.location || '',
     openPositions: company.openPositions ?? 0,
   }))
-  if (key === 'recommendedJobs') return asList(data).map(mapJob)
+  if (key === 'recommendedJobs' || key === 'savedJobs') return asList(data).map(mapJob)
   if (key === 'myJobs') return asList(data).map(mapJob)
   if (key === 'myApplications') return asList(data).map(mapApplication)
   if (key === 'recruiterApplications') return asList(data).map(mapApplication)
