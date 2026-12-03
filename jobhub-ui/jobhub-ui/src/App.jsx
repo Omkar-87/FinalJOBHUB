@@ -1,0 +1,77 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './context/AuthContext'
+import AuthLayout from './components/AuthLayout'
+import CandidateLayout from './components/CandidateLayout'
+import RecruiterLayout from './components/RecruiterLayout'
+import RequireAuth, { homeFor } from './components/RequireAuth'
+import ComingSoon from './components/ComingSoon'
+
+import Login from './pages/auth/Login'
+import Register from './pages/auth/Register'
+import CompaniesDirectory from './pages/public/CompaniesDirectory'
+
+import CandidateDashboard from './pages/candidate/CandidateDashboard'
+import MyApplications from './pages/candidate/MyApplications'
+import CandidateProfile from './pages/candidate/CandidateProfile'
+import Resume from './pages/candidate/Resume'
+import AiChatAssistant from './pages/candidate/AiChatAssistant'
+
+import RecruiterDashboard from './pages/recruiter/RecruiterDashboard'
+import PostJob from './pages/recruiter/PostJob'
+import MyJobs from './pages/recruiter/MyJobs'
+import RecruiterApplications from './pages/recruiter/RecruiterApplications'
+import Candidates from './pages/recruiter/Candidates'
+import Analytics from './pages/recruiter/Analytics'
+import RecruiterCompanyProfile from './pages/recruiter/RecruiterCompanyProfile'
+
+function Home() {
+  const { user } = useAuth()
+  return <Navigate to={user ? homeFor(user) : '/login'} replace />
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+
+      {/* public */}
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
+      <Route path="/companies" element={<CompaniesDirectory />} />
+
+      {/* candidate workspace */}
+      <Route element={<RequireAuth role="candidate" />}>
+        <Route element={<CandidateLayout />}>
+          <Route path="/candidate/dashboard" element={<CandidateDashboard />} />
+          <Route path="/candidate/applications" element={<MyApplications />} />
+          <Route path="/candidate/profile" element={<CandidateProfile />} />
+          <Route path="/candidate/resume" element={<Resume />} />
+          <Route path="/candidate/assistant" element={<AiChatAssistant />} />
+          {/* no screen in the Stitch export for these yet */}
+          <Route path="/candidate/jobs" element={<ComingSoon />} />
+          <Route path="/candidate/saved" element={<ComingSoon />} />
+          <Route path="/candidate/recommendations" element={<ComingSoon />} />
+          <Route path="/candidate/settings" element={<ComingSoon />} />
+        </Route>
+      </Route>
+
+      {/* recruiter workspace */}
+      <Route element={<RequireAuth role="recruiter" />}>
+        <Route element={<RecruiterLayout />}>
+          <Route path="/recruiter/dashboard" element={<RecruiterDashboard />} />
+          <Route path="/recruiter/post-job" element={<PostJob />} />
+          <Route path="/recruiter/jobs" element={<MyJobs />} />
+          <Route path="/recruiter/applications" element={<RecruiterApplications />} />
+          <Route path="/recruiter/candidates" element={<Candidates />} />
+          <Route path="/recruiter/analytics" element={<Analytics />} />
+          <Route path="/recruiter/company" element={<RecruiterCompanyProfile />} />
+          <Route path="/recruiter/settings" element={<ComingSoon />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Home />} />
+    </Routes>
+  )
+}

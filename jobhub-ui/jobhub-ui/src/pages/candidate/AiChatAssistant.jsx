@@ -1,0 +1,163 @@
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { useAuth } from '../../context/AuthContext'
+import { api } from '../../lib/api'
+import { useApi } from '../../lib/useApi'
+import { chatHistory as mockHistory, chatPrompts as prompts, chatSeed } from '../../data/mock'
+
+export default function AiChatAssistant() {
+  const { user } = useAuth()
+
+  // GET ENDPOINTS.chatHistory -> [{ id, icon, title }]   (left "Recent Conversations" list)
+  const { data: history } = useApi('chatHistory', mockHistory)
+
+  const [activeChat, setActiveChat] = useState(1)
+  const [messages, setMessages] = useState(chatSeed) // [{ role:'user'|'assistant', text, jobs? }]
+  const [input, setInput] = useState('')
+  const [typing, setTyping] = useState(false)
+  const endRef = useRef(null)
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [messages, typing])
+
+  const newChat = () => { setMessages([]); setInput(''); setActiveChat(null) }
+
+  // POST ENDPOINTS.chatSend  body: { sessionId, message }  ->  { sessionId, reply, jobs? }
+  // `jobs` (optional) renders the job cards under the reply: [{ company, title, match, location, skills }]
+  const send = async (e) => {
+    e.preventDefault()
+    const text = input.trim()
+    if (!text || typing) return
+    setMessages((m) => [...m, { role: 'user', text }])
+    setInput('')
+    setTyping(true)
+    try {
+      const res = await api.send('chatSend', { method: 'POST', body: { sessionId: activeChat, message: text } })
+      if (res.__mock) {
+        await new Promise((r) => setTimeout(r, 700))
+        setMessages((m) => [...m, { role: 'assistant', text: 'Demo reply — paste your chat endpoint into src/lib/endpoints.js (chatSend) to get real AI answers.' }])
+      } else {
+        if (res.sessionId) setActiveChat(res.sessionId)
+        setMessages((m) => [...m, { role: 'assistant', text: res.reply, jobs: res.jobs }])
+      }
+    } catch (err) {
+      setMessages((m) => [...m, { role: 'assistant', text: 'Sorry — something went wrong: ' + err.message }])
+    } finally {
+      setTyping(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="flex flex-col w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 w-full min-h-[calc(100vh-4rem)]">
+          <aside className="lg:col-span-3 bg-surface-container-low p-space-lg flex flex-col justify-between gap-space-xl">
+            <div className="flex flex-col gap-space-lg">
+              <button className="w-full flex items-center justify-center gap-space-sm px-space-md py-space-sm rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md shadow-sm cursor-pointer" type="button" onClick={newChat}>
+                <span className="material-symbols-outlined text-[18px]">add</span>
+                <span>New Chat</span>
+              </button>
+              <div className="flex flex-col gap-space-xs">
+                <span className="px-space-sm py-space-xs font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Recent Conversations</span>
+                <div className="flex flex-col gap-space-xs" id="history-list">
+                  {history.map((item, i) => (
+                      <button key={item.id} type="button" onClick={() => setActiveChat(item.id)} className={`history-item w-full text-left flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg transition-colors cursor-pointer ${activeChat === item.id ? "bg-surface-container-high text-on-surface" : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"}`}>
+                        <span className={`material-symbols-outlined text-[16px] shrink-0 ${activeChat === item.id ? "text-primary" : ""}`}>{item.icon}</span>
+                        <span className="font-body-sm text-body-sm truncate">{item.title}</span>
+                      </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="p-space-md rounded-xl bg-surface-container flex flex-col gap-space-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-label-sm text-label-sm text-on-surface-variant">Profile Context</span>
+                <span className="inline-flex items-center gap-1 font-label-sm text-label-sm text-primary">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  Active
+                </span>
+              </div>
+              <p className="font-body-sm text-body-sm text-on-surface truncate">{user?.fullName} · Java, Spring Boot</p>
+            </div>
+          </aside>
+          <section className="lg:col-span-9 bg-surface-container-lowest flex flex-col justify-between p-space-xl gap-space-lg">
+            <div className="flex flex-col gap-space-lg max-w-4xl w-full mx-auto">
+              <div className="flex items-start justify-between gap-space-md">
+                <div className="flex flex-col gap-space-xs">
+                  <div className="flex items-center gap-space-sm">
+                    <span className="material-symbols-outlined text-primary-container text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
+                    <h1 className="font-headline-md text-headline-md text-on-surface">JOBHUB AI</h1>
+                  </div>
+                  <p className="font-body-md text-body-md text-on-surface-variant">How can I help you today?</p>
+                </div>
+                <span className="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Career Intelligence</span>
+              </div>
+              <div className="flex flex-wrap gap-space-sm">
+                {prompts.map((item, i) => (
+                    <button key={item.label} className="prompt-chip px-space-md py-space-xs rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors font-label-md text-label-md cursor-pointer" type="button" onClick={() => setInput(item.label)}>{item.label}</button>
+                ))}
+              </div>
+              <div className="flex flex-col gap-space-lg pt-space-md">
+{messages.map((m, i) =>
+  m.role === 'user' ? (
+    <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
+      <div className="max-w-xl bg-surface-container-high text-on-surface px-space-md py-space-sm rounded-xl shadow-sm">
+        <p className="font-body-md text-body-md">{m.text}</p>
+      </div>
+    </motion.div>
+  ) : (
+    <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-space-md">
+      <div className="w-8 h-8 rounded-full bg-primary-container/15 flex items-center justify-center shrink-0">
+        <span className="material-symbols-outlined text-primary-container text-[18px]">auto_awesome</span>
+      </div>
+      <div className="flex flex-col gap-space-md flex-1 min-w-0">
+        <div className="bg-surface-container text-on-surface px-space-md py-space-md rounded-xl shadow-sm">
+          <p className="font-body-md text-body-md whitespace-pre-wrap">{m.text}</p>
+        </div>
+        {m.jobs?.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+            {m.jobs.map((j, k) => (
+              <div key={k} className="bg-surface-container hover:bg-surface-container-high transition-colors p-space-md rounded-xl flex flex-col justify-between gap-space-sm shadow-sm cursor-pointer">
+                <div className="flex items-start justify-between gap-space-sm">
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">{j.company}</span>
+                    <h3 className="font-title-md text-title-md text-on-surface truncate">{j.title}</h3>
+                  </div>
+                  <span className="px-space-sm py-space-xs rounded-full bg-primary-container/15 text-primary font-label-sm text-label-sm shrink-0">{j.match}</span>
+                </div>
+                <div className="flex items-center gap-space-sm text-on-surface-variant font-body-sm text-body-sm">
+                  <span>{j.location}</span>
+                  <span>·</span>
+                  <span>{j.skills}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </motion.div>
+  ),
+)}
+{typing && (
+  <div className="flex items-center gap-space-sm text-on-surface-variant font-body-sm text-body-sm">
+    <span className="material-symbols-outlined text-primary-container text-[18px] animate-pulse">auto_awesome</span>
+    Thinking...
+  </div>
+)}
+<div ref={endRef} />
+              </div>
+            </div>
+            <form className="max-w-4xl w-full mx-auto" onSubmit={send}>
+              <div className="flex items-center gap-space-sm bg-surface-container p-space-xs pl-space-md rounded-xl shadow-md">
+                <input autoComplete="off" className="flex-1 bg-transparent text-on-surface placeholder-on-surface-variant font-body-md text-body-md focus:outline-none py-space-sm" placeholder="Ask JOBHUB AI about roles, skill gaps, or job descriptions..." type="text" value={input} onChange={(e) => setInput(e.target.value)} />
+                <button className="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md cursor-pointer shrink-0" type="submit">
+                  <span>Send</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}
