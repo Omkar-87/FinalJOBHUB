@@ -19,7 +19,6 @@ public class AIController {
 
     public AIController(AIServic aiService) {
         this.aiService = aiService;
-        aiService = null;
     }
 
     @GetMapping("/conversations")
