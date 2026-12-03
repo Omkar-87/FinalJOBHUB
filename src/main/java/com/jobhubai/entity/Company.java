@@ -20,6 +20,10 @@ public class Company extends Auditable{
 
     private String description;
 
+    private String industry;
+
+    private String size;
+
     private Double netWorth;
 
     private String website;
