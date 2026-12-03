@@ -90,11 +90,12 @@ export default function CandidateLayout() {
           <div className="flex items-center gap-space-md">
             <button
               type="button"
+              onClick={() => navigate('/candidate/jobs')}
               className="flex items-center gap-space-sm px-space-md py-space-xs rounded-lg bg-surface-container border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm"
             >
               <span className="material-symbols-outlined text-[16px]">search</span>
-              <span>Search...</span>
-              <span className="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">⌘K</span>
+              <span>Find jobs</span>
+              
             </button>
             <button
               type="button"
