@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
-import { myJobs as mockJobs } from '../../data/mock'
 
 const JOB_STATUS = {
   "Active": {
@@ -25,7 +24,7 @@ export default function MyJobs() {
 
   // GET ENDPOINTS.myJobs -> [{ id, title, team, salary, location, type, applications, newApplications, status, posted }]
   // status: 'Active' | 'Draft' | 'Closed'
-  const { data: jobs, setData: setJobs } = useApi('myJobs', mockJobs)
+  const { data: jobs, setData: setJobs, loading, error, refetch } = useApi('myJobs', [])
 
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
@@ -88,6 +87,13 @@ export default function MyJobs() {
             </button>
           </div>
         </div>
+        {loading && <p className="mb-space-md text-on-surface-variant" role="status">Loading your job listings…</p>}
+        {error && (
+          <div className="mb-space-md flex flex-wrap items-center justify-between gap-space-sm rounded-xl bg-error-container p-space-md text-on-error-container" role="alert">
+            <span>Could not load your job listings: {error.message}</span>
+            <button className="rounded-lg bg-surface-container-high px-space-md py-space-sm text-on-surface" type="button" onClick={refetch}>Try again</button>
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter mb-space-xl">
           <div className="bg-surface-container-low rounded-xl p-space-lg flex items-center justify-between">
             <div className="flex flex-col gap-space-xs">
@@ -220,7 +226,7 @@ export default function MyJobs() {
           <div className="py-space-xl px-space-lg text-center flex flex-col items-center justify-center gap-space-sm">
             <span className="material-symbols-outlined text-[32px] text-outline">work_off</span>
             <p className="font-title-md text-title-md text-on-surface">No matching job listings</p>
-            <p className="font-body-sm text-body-sm text-on-surface-variant">Try adjusting your search query or status filter.</p>
+            <p className="font-body-sm text-body-sm text-on-surface-variant">{jobs.length ? "Try adjusting your search query or status filter." : "No jobs have been returned by the backend for this recruiter yet."}</p>
           </div>
           )}
         </div>
