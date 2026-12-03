@@ -20,7 +20,7 @@ export default function Jobs({ savedOnly = false }) {
   const [busyId, setBusyId] = useState(null)
   const [notice, setNotice] = useState('')
   const filtered = useMemo(() => {
-    const terms = search.trim().toLowerCase().split(/\\s+/).filter(Boolean)
+    const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return jobs.filter((job) => {
       if (terms.length === 0) return true
       const searchableText = [job.title, job.company, job.location, job.description]
