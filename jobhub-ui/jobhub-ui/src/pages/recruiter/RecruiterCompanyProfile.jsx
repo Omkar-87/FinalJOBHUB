@@ -3,6 +3,7 @@ import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { companyProfile as mockCompany } from '../../data/mock'
 import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/AuthContext'
 
 export default function RecruiterCompanyProfile() {
   const { user } = useAuth()
