@@ -36,8 +36,7 @@ export default function AiChatAssistant({ role = 'candidate' }) {
     catch (error) { setMessages([{ role: 'assistant', text: `Could not load this conversation: ${error.message}` }]) }
   }
 
-  // POST ENDPOINTS.chatSend  body: { sessionId, message }  ->  { sessionId, reply, jobs? }
-  // `jobs` (optional) renders the job cards under the reply: [{ company, title, match, location, skills }]
+  // POST ENDPOINTS.chatSend body: { conversationId, message } -> { conversationId, response }
   const send = async (e) => {
     e.preventDefault()
     const text = input.trim()
@@ -46,13 +45,13 @@ export default function AiChatAssistant({ role = 'candidate' }) {
     setInput('')
     setTyping(true)
     try {
-      const res = await api.send('chatSend', { method: 'POST', body: { sessionId: activeChat, message: text } })
+      const res = await api.send('chatSend', { method: 'POST', body: { conversationId: activeChat, message: text } })
       if (res.__mock) {
         await new Promise((r) => setTimeout(r, 700))
         setMessages((m) => [...m, { role: 'assistant', text: 'The chat endpoint is not configured.' }])
       } else {
-        if (res.sessionId) setActiveChat(res.sessionId)
-        setMessages((m) => [...m, { role: 'assistant', text: res.reply, jobs: res.jobs }])
+        if (res.conversationId) setActiveChat(res.conversationId)
+        setMessages((m) => [...m, { role: 'assistant', text: res.response }])
       }
     } catch (err) {
       setMessages((m) => [...m, { role: 'assistant', text: 'Sorry — something went wrong: ' + err.message }])
