@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { companyProfile as mockCompany } from '../../data/mock'
+import { useAuth } from '../../context/AuthContext'
 
 export default function RecruiterCompanyProfile() {
-  // GET ENDPOINTS.companyProfile -> { name, website, industry, size, location, description }
-  const { data: loaded } = useApi('companyProfile', mockCompany)
+  const { user } = useAuth()
+  const { data: loaded } = useApi('companyProfile', mockCompany, { params: { name: user?.username || user?.name } })
   const [form, setForm] = useState(mockCompany)
   useEffect(() => { setForm(loaded) }, [loaded])
   const [saving, setSaving] = useState(false)
