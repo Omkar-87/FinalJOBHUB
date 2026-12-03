@@ -19,9 +19,15 @@ export default function Jobs({ savedOnly = false }) {
   const { data: jobs, loading, error, refetch } = useApi(savedOnly ? 'savedJobs' : 'recommendedJobs', [], { query })
   const [busyId, setBusyId] = useState(null)
   const [notice, setNotice] = useState('')
-  const filtered = useMemo(() => jobs.filter((job) =>
-    !search || [job.title, job.company, job.location].some((value) => String(value || '').toLowerCase().includes(search.toLowerCase()))
-  ), [jobs, search])
+  const filtered = useMemo(() => {
+    const terms = search.trim().toLowerCase().split(/\\s+/).filter(Boolean)
+    return jobs.filter((job) => {
+      if (terms.length === 0) return true
+      const searchableText = [job.title, job.company, job.location, job.description]
+        .map((value) => String(value || '').toLowerCase())
+      return terms.some((term) => searchableText.some((value) => value.includes(term)))
+    })
+  }, [jobs, search])
 
   const toggleSave = async (job) => {
     setBusyId(job.id)
