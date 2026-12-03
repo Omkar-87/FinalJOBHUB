@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 
@@ -23,6 +23,7 @@ export default function PostJob() {
   const [prefInput, setPrefInput] = useState('')
   const [status, setStatus] = useState('Active') // 'Active' | 'Draft'
   const [saving, setSaving] = useState(false)
+  const descriptionRef = useRef(null)
   const statusOptions = [
     { value: 'Active', title: 'Active', desc: 'Immediately visible to candidates and eligible for AI matching.' },
     { value: 'Draft', title: 'Draft', desc: 'Save internally for team review before publishing.' },
@@ -56,6 +57,25 @@ export default function PostJob() {
   }, [editId])
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
+  const formatDescription = (format) => {
+    const input = descriptionRef.current
+    const start = input?.selectionStart ?? form.description.length
+    const end = input?.selectionEnd ?? form.description.length
+    const selected = form.description.slice(start, end) || 'text'
+    let inserted = selected
+    if (format === 'bold') inserted = `**${selected}**`
+    if (format === 'italic') inserted = `*${selected}*`
+    if (format === 'code') inserted = `\x60${selected}\x60`
+    if (format === 'link') inserted = `[${selected}](https://)`
+    if (format === 'list') inserted = selected.split('\\n').map((line) => `- ${line}`).join('\\n')
+    const next = form.description.slice(0, start) + inserted + form.description.slice(end)
+    set('description', next)
+    requestAnimationFrame(() => {
+      input?.focus()
+      const cursor = start + inserted.length
+      input?.setSelectionRange(cursor, cursor)
+    })
+  }
 
   // Enter in a skill box adds a chip
   const addSkill = (e, value, setValue, setList) => {
@@ -196,33 +216,30 @@ export default function PostJob() {
                   <span className="font-label-sm text-label-sm text-primary bg-surface-container px-space-sm py-space-xs rounded-lg">03</span>
                   <h2 className="font-headline-sm text-headline-sm text-on-surface">Job Description</h2>
                 </div>
-                <button className="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container text-primary hover:bg-surface-container-high font-label-sm text-label-sm transition-colors" type="button" onClick={() => { /* TODO: call your AI "polish description" endpoint and setForm(...) with the result */ }}>
-                  <span className="material-symbols-outlined text-[15px]">auto_awesome</span>
-                  <span>AI Polish</span>
-                </button>
+                <span className="font-label-sm text-label-sm text-on-surface-variant">Markdown formatting tools</span>
               </div>
               <div className="bg-surface-container rounded-xl overflow-hidden flex flex-col">
                 <div className="flex items-center justify-between px-space-md py-space-sm bg-surface-container-high">
                   <div className="flex items-center gap-space-xs">
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Bold" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Bold" type="button" onClick={() => formatDescription('bold')}>
                       <span className="material-symbols-outlined text-[18px]">format_bold</span>
                     </button>
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Italic" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Italic" type="button" onClick={() => formatDescription('italic')}>
                       <span className="material-symbols-outlined text-[18px]">format_italic</span>
                     </button>
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Bullet List" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Bullet List" type="button" onClick={() => formatDescription('list')}>
                       <span className="material-symbols-outlined text-[18px]">format_list_bulleted</span>
                     </button>
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Link" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Link" type="button" onClick={() => formatDescription('link')}>
                       <span className="material-symbols-outlined text-[18px]">link</span>
                     </button>
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Code" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Code" type="button" onClick={() => formatDescription('code')}>
                       <span className="material-symbols-outlined text-[18px]">code</span>
                     </button>
                   </div>
                   <span className="font-label-sm text-label-sm text-on-surface-variant">Markdown supported</span>
                 </div>
-                <textarea className="w-full bg-surface-container p-space-md font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none resize-y" rows="7" value={form.description} onChange={(e) => set("description", e.target.value)} defaultValue="We are looking for a Staff Frontend Engineer to architect high-performance, real-time collaborative interfaces at Linear. You will lead core rendering optimizations, design system primitives, and local-first sync engines.\n\nKey Responsibilities:\n- Architect sub-16ms UI interactions and keyboard-first workflows.\n- Partner with Product and Design to craft editorial-grade developer tools.\n- Mentor senior engineers and establish frontend performance benchmarks." />
+                <textarea ref={descriptionRef} className="w-full bg-surface-container p-space-md font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none resize-y" rows="7" value={form.description} onChange={(e) => set("description", e.target.value)} defaultValue="We are looking for a Staff Frontend Engineer to architect high-performance, real-time collaborative interfaces at Linear. You will lead core rendering optimizations, design system primitives, and local-first sync engines.\n\nKey Responsibilities:\n- Architect sub-16ms UI interactions and keyboard-first workflows.\n- Partner with Product and Design to craft editorial-grade developer tools.\n- Mentor senior engineers and establish frontend performance benchmarks." />
               </div>
             </section>
             <section className="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-md">
