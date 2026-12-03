@@ -105,8 +105,8 @@ export default function Register() {
                   ))}
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-label-md text-label-md text-on-surface-variant" htmlFor="full-name">Full name</label>
-                  <input className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-md text-body-md rounded-lg px-3.5 py-2.5 focus:outline-none focus:bg-surface-container transition-colors" name="fullName" placeholder="Alex Rivera" type="text" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required={true} />
+                  <label className="font-label-md text-label-md text-on-surface-variant" htmlFor="full-name">Username (use this to log in)</label>
+                  <input className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-md text-body-md rounded-lg px-3.5 py-2.5 focus:outline-none focus:bg-surface-container transition-colors" name="fullName" placeholder="alex_rivera" type="text" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required={true} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="font-label-md text-label-md text-on-surface-variant" htmlFor="email">Email</label>
