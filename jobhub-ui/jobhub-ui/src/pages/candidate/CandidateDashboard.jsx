@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CountUp from '../../components/CountUp'
 import { api } from '../../lib/api'
@@ -25,9 +25,18 @@ export default function CandidateDashboard() {
 
   // bookmark toggle (optimistic). POSTs to ENDPOINTS.toggleSaveJob (':id' = job id)
   const [savedIds, setSavedIds] = useState(new Set())
+  useEffect(() => {
+    setSavedIds(new Set((dash.savedJobs || []).map((job) => job.jobId)))
+  }, [dash.savedJobs])
   const toggleSave = async (id) => {
-    setSavedIds((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
-    try { await api.send('toggleSaveJob', { method: 'POST', params: { id } }) } catch (e) { console.error(e) }
+    const wasSaved = savedIds.has(id)
+    setSavedIds((previous) => { const next = new Set(previous); wasSaved ? next.delete(id) : next.add(id); return next })
+    try {
+      await api.send('toggleSaveJob', { method: wasSaved ? 'DELETE' : 'POST', params: { id }, body: { jobId: id } })
+    } catch (error) {
+      setSavedIds((previous) => { const next = new Set(previous); wasSaved ? next.add(id) : next.delete(id); return next })
+      console.error(error)
+    }
   }
 
   return (
