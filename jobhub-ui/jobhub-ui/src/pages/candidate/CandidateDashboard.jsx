@@ -16,11 +16,23 @@ const DOT_COLOR = ['bg-primary-container', 'bg-on-surface-variant', 'bg-surface-
 
 export default function CandidateDashboard() {
   const navigate = useNavigate()
+  const readPreferences = () => {
+    try { return JSON.parse(localStorage.getItem('jobhub.jobPreferences') || '{}') } catch { return {} }
+  }
+  const [preferences, setPreferences] = useState(readPreferences)
+  const [preferenceDraft, setPreferenceDraft] = useState(preferences)
+  const [preferencesOpen, setPreferencesOpen] = useState(false)
+  const [selectedJob, setSelectedJob] = useState(null)
 
   // GET ENDPOINTS.candidateDashboard  -> { firstName, stats, pipeline, activity }   (src/lib/endpoints.js)
   const { data: dash } = useApi('candidateDashboard', mockDashboard)
   // GET ENDPOINTS.recommendedJobs     -> RecommendedJob[]
-  const { data: recommendedJobs } = useApi('recommendedJobs', mockJobs)
+  const jobFilters = {
+    location: preferences.location || undefined,
+    jobType: preferences.jobType || undefined,
+    workMode: preferences.workMode || undefined,
+  }
+  const { data: recommendedJobs } = useApi('recommendedJobs', mockJobs, { query: jobFilters })
   const { firstName, stats, pipeline, activity } = dash
 
   // bookmark toggle (optimistic). POSTs to ENDPOINTS.toggleSaveJob (':id' = job id)
@@ -28,6 +40,12 @@ export default function CandidateDashboard() {
   useEffect(() => {
     setSavedIds(new Set((dash.savedJobs || []).map((job) => job.jobId)))
   }, [dash.savedJobs])
+  const savePreferences = () => {
+    const cleaned = Object.fromEntries(Object.entries(preferenceDraft).filter(([, value]) => value))
+    localStorage.setItem('jobhub.jobPreferences', JSON.stringify(cleaned))
+    setPreferences(cleaned)
+    setPreferencesOpen(false)
+  }
   const toggleSave = async (id) => {
     const wasSaved = savedIds.has(id)
     setSavedIds((previous) => { const next = new Set(previous); wasSaved ? next.delete(id) : next.add(id); return next })
@@ -50,7 +68,7 @@ export default function CandidateDashboard() {
               <p className="font-body-md text-body-md text-on-surface-variant">Here's an overview of your job search and active applications.</p>
             </div>
             <div className="flex items-center gap-space-sm">
-              <button className="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors" type="button">
+              <button className="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors" type="button" onClick={() => { setPreferenceDraft(preferences); setPreferencesOpen(true) }}>
                 <span className="material-symbols-outlined text-[18px] text-on-surface-variant">tune</span>
                 <span>Preferences</span>
               </button>
@@ -149,7 +167,7 @@ export default function CandidateDashboard() {
                             {savedIds.has(item.id) ? 'bookmark' : 'bookmark_border'}
                           </span>
                         </button>
-                        <button className="px-space-md py-space-sm rounded-lg bg-surface-container-high group-hover:bg-primary-container group-hover:text-on-primary-container text-on-surface font-label-md text-label-md transition-colors" type="button">View Job</button>
+                        <button className="px-space-md py-space-sm rounded-lg bg-surface-container-high group-hover:bg-primary-container group-hover:text-on-primary-container text-on-surface font-label-md text-label-md transition-colors" type="button" onClick={() => setSelectedJob(item)}>View Job</button>
                       </div>
                     </article>
                 ))}
@@ -199,6 +217,47 @@ export default function CandidateDashboard() {
           </section>
         </div>
       </div>
+      {preferencesOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPreferencesOpen(false) }}>
+          <section className="w-full max-w-lg rounded-2xl bg-surface-container p-space-lg shadow-xl" role="dialog" aria-modal="true" aria-labelledby="job-preferences-title">
+            <h2 id="job-preferences-title" className="font-headline-sm text-headline-sm text-on-surface">Job preferences</h2>
+            <p className="mt-1 text-body-sm text-on-surface-variant">Use these filters for jobs on your dashboard. Preferences are saved in this browser.</p>
+            <div className="mt-space-lg flex flex-col gap-space-md">
+              <label className="flex flex-col gap-space-xs text-label-md text-on-surface-variant">Preferred location
+                <input className="rounded-lg bg-surface-container-lowest px-space-md py-space-sm text-on-surface" value={preferenceDraft.location || ''} onChange={(event) => setPreferenceDraft((current) => ({ ...current, location: event.target.value }))} placeholder="Any location" />
+              </label>
+              <label className="flex flex-col gap-space-xs text-label-md text-on-surface-variant">Job type
+                <select className="rounded-lg bg-surface-container-lowest px-space-md py-space-sm text-on-surface" value={preferenceDraft.jobType || ''} onChange={(event) => setPreferenceDraft((current) => ({ ...current, jobType: event.target.value }))}>
+                  <option value="">Any type</option><option value="FULL_TIME">Full-time</option><option value="PART_TIME">Part-time</option><option value="CONTRACT">Contract</option><option value="INTERNSHIP">Internship</option><option value="FREELANCE">Freelance</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-space-xs text-label-md text-on-surface-variant">Work mode
+                <select className="rounded-lg bg-surface-container-lowest px-space-md py-space-sm text-on-surface" value={preferenceDraft.workMode || ''} onChange={(event) => setPreferenceDraft((current) => ({ ...current, workMode: event.target.value }))}>
+                  <option value="">Any work mode</option><option value="REMOTE">Remote</option><option value="HYBRID">Hybrid</option><option value="ONSITE">On-site</option>
+                </select>
+              </label>
+            </div>
+            <div className="mt-space-lg flex justify-end gap-space-sm">
+              <button className="rounded-lg bg-surface-container-high px-space-md py-space-sm text-on-surface" type="button" onClick={() => setPreferencesOpen(false)}>Cancel</button>
+              <button className="rounded-lg bg-primary-container px-space-md py-space-sm text-on-primary-container" type="button" onClick={() => { setPreferenceDraft({}); localStorage.removeItem('jobhub.jobPreferences'); setPreferences({}); setPreferencesOpen(false) }}>Clear</button>
+              <button className="rounded-lg bg-primary-container px-space-md py-space-sm text-on-primary-container" type="button" onClick={savePreferences}>Save preferences</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {selectedJob && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedJob(null) }}>
+          <section className="w-full max-w-xl rounded-2xl bg-surface-container p-space-lg shadow-xl" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
+            <h2 id="job-detail-title" className="font-headline-sm text-headline-sm text-on-surface">{selectedJob.title}</h2>
+            <p className="mt-1 text-body-md text-on-surface-variant">{selectedJob.company} · {selectedJob.location}</p>
+            <p className="mt-space-md text-body-sm text-on-surface">{selectedJob.salary} · {selectedJob.type}</p>
+            {selectedJob.description && <p className="mt-space-md whitespace-pre-wrap text-body-sm text-on-surface-variant">{selectedJob.description}</p>}
+            <div className="mt-space-lg flex justify-end">
+              <button className="rounded-lg bg-primary-container px-space-md py-space-sm text-on-primary-container" type="button" onClick={() => setSelectedJob(null)}>Close</button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   )
 }
