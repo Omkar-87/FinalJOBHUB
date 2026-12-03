@@ -18,4 +18,4 @@ The application uses environment-configurable Hibernate schema updates for devel
 
 If any database, mail, AI-provider, or JWT credentials were exposed in Git history or chat, revoke and rotate them at the provider. Removing a value from the current branch does not invalidate a leaked credential.
 
-A basic per-IP in-process limiter protects login, forgot-password, and reset-password endpoints on one backend instance. Configure a shared gateway or distributed store (for example Redis) when running multiple instances, because per-process limits do not aggregate across servers.
+Configure login and password-reset rate limiting at a shared gateway or with a distributed store (for example Redis) before public deployment.

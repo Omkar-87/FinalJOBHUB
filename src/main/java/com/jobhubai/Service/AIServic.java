@@ -16,7 +16,6 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
@@ -26,69 +25,71 @@ import java.util.List;
 @Service
 public class AIServic {
     private final ChatClient chatClient;
-    private final ChatConversationRepo conversations;
-    private final ChatMessageRepo messages;
-    private final UserRepo users;
+    private final ChatConversationRepo chatConversationRepo;
+    private final ChatMessageRepo chatMessageRepo;
+    private final UserRepo repo;
 
-    public AIServic(ChatClient.Builder builder, ChatConversationRepo conversations,
-                    ChatMessageRepo messages, UserRepo users) {
+    public AIServic(ChatClient.Builder builder, ChatConversationRepo chatConversationRepo,
+                    ChatMessageRepo chatMessageRepo, UserRepo repo) {
         this.chatClient = builder.build();
-        this.conversations = conversations;
-        this.messages = messages;
-        this.users = users;
+        this.chatConversationRepo = chatConversationRepo;
+        this.chatMessageRepo = chatMessageRepo;
+        this.repo = repo;
     }
 
-    @Transactional
-    public ChatResponse chat(ChatRequest request, String username) {
-        if (request == null || request.getMessage() == null || request.getMessage().isBlank()) {
+    public ChatResponse chat(ChatRequest chatRequest, String name) {
+        if (chatRequest == null || chatRequest.getMessage() == null || chatRequest.getMessage().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message cannot be empty");
         }
-        User user = users.findByUsername(username);
+        User user = repo.findByUsername(name);
         if (user == null) throw new NotFound("User not found");
-
+        Long userId = user.getId();
         ChatConversation conversation;
-        if (request.getConversationId() == null) {
+
+        if (chatRequest.getConversationId() == null) {
             conversation = new ChatConversation();
-            conversation.setUserId(user.getId());
-            conversation = conversations.save(conversation);
+            conversation.setUserId(userId);
+            conversation = chatConversationRepo.save(conversation);
         } else {
-            conversation = conversations.findByIdAndUserId(request.getConversationId(), user.getId())
+            conversation = chatConversationRepo.findByIdAndUserId(chatRequest.getConversationId(), userId)
                     .orElseThrow(() -> new NotFound("Conversation not found"));
         }
 
-        List<ChatMessage> previous = new ArrayList<>(
-                messages.findTop20ByConversationIdOrderByCreatedAtDesc(conversation.getId()));
-        Collections.reverse(previous);
+        Long conversationId = conversation.getId();
+        List<ChatMessage> previousMessages = new ArrayList<>(
+                chatMessageRepo.findTop20ByConversationIdOrderByCreatedAtDesc(conversationId));
+        Collections.reverse(previousMessages);
         List<Message> history = new ArrayList<>();
-        history.add(new SystemMessage("You are JobHub AI, a helpful recruitment assistant. Help candidates and recruiters with job-related questions. Be friendly, clear and professional."));
-        for (ChatMessage item : previous) {
-            if ("user".equals(item.getRole())) history.add(new UserMessage(item.getContent()));
-            else if ("assistant".equals(item.getRole())) history.add(new AssistantMessage(item.getContent()));
+        history.add(new SystemMessage("You are JobHub AI, a helpful recruitment assistant. " +
+                "Help candidates and recruiters with job-related questions. Be friendly, clear and professional."));
+        for (ChatMessage message : previousMessages) {
+            if ("user".equals(message.getRole())) history.add(new UserMessage(message.getContent()));
+            else if ("assistant".equals(message.getRole())) history.add(new AssistantMessage(message.getContent()));
         }
-        String currentMessage = request.getMessage().trim();
+
+        String currentMessage = chatRequest.getMessage().trim();
         history.add(new UserMessage(currentMessage));
-
-        final String answer;
-        try {
-            answer = chatClient.prompt().messages(history.toArray(new Message[0])).call().content();
-        } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI service is temporarily unavailable");
-        }
-        if (answer == null || answer.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI service returned an empty response");
-        }
-
         ChatMessage userMessage = new ChatMessage();
         userMessage.setConversation(conversation);
         userMessage.setRole("user");
         userMessage.setContent(currentMessage);
-        messages.save(userMessage);
+        chatMessageRepo.save(userMessage);
+
+        final String aiResponse;
+        try {
+            aiResponse = chatClient.prompt().messages(history.toArray(new Message[0])).call().content();
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI service is temporarily unavailable");
+        }
+        if (aiResponse == null || aiResponse.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI service returned an empty response");
+        }
 
         ChatMessage assistantMessage = new ChatMessage();
         assistantMessage.setConversation(conversation);
         assistantMessage.setRole("assistant");
-        assistantMessage.setContent(answer);
-        messages.save(assistantMessage);
-        return new ChatResponse(answer, conversation.getId());
+        assistantMessage.setContent(aiResponse);
+        chatMessageRepo.save(assistantMessage);
+        return new ChatResponse(aiResponse, conversationId);
     }
 }

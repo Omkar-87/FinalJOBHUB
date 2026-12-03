@@ -105,9 +105,6 @@ public class ApplicationService {
         if (request.getStatus() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Application status cannot be empty");
         }
-        if (!isAllowedTransition(application.getStatus(), request.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid application status transition");
-        }
         application.setStatus(request.getStatus());
         return toApplicationResponse(applicationRepo.save(application));
     }
@@ -146,19 +143,6 @@ public class ApplicationService {
                 .rejected(applicationRepo.countByUserIdAndStatus(id, ApplicationStatus.REJECTED))
                 .withdrawn(applicationRepo.countByUserIdAndStatus(id, ApplicationStatus.WITHDRAWN))
                 .build();
-    }
-
-    private boolean isAllowedTransition(ApplicationStatus current, ApplicationStatus next) {
-        return switch (current) {
-            case APPLIED -> next == ApplicationStatus.UNDER_REVIEW
-                    || next == ApplicationStatus.SHORTLISTED || next == ApplicationStatus.REJECTED;
-            case UNDER_REVIEW -> next == ApplicationStatus.SHORTLISTED
-                    || next == ApplicationStatus.INTERVIEW || next == ApplicationStatus.REJECTED;
-            case SHORTLISTED -> next == ApplicationStatus.INTERVIEW
-                    || next == ApplicationStatus.SELECTED || next == ApplicationStatus.REJECTED;
-            case INTERVIEW -> next == ApplicationStatus.SELECTED || next == ApplicationStatus.REJECTED;
-            case SELECTED, REJECTED, WITHDRAWN -> false;
-        };
     }
 
     private User requireUser(String username) {
