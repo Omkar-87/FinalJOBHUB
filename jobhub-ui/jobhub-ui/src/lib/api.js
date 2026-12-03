@@ -310,7 +310,8 @@ export const api = {
       payload = { ...body, status: String(body?.status || '').toUpperCase().replace(/[\s-]+/g, '_') }
     }
     const actualMethod = key === 'updateCompanyProfile' ? 'PATCH' : method
-    const response = await request(actualMethod, fill(url, params), { body: payload, query, isForm })
+    const actualUrl = key === 'toggleSaveJob' && method === 'DELETE' ? `/api/saved-jobs/${encodeURIComponent(params.id ?? body?.jobId)}` : fill(url, params)
+    const response = await request(actualMethod, actualUrl, { body: payload, query, isForm })
     return normalize(key, response)
   },
 }
