@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { companyProfile as mockCompany } from '../../data/mock'
@@ -6,11 +7,14 @@ import { useAuth } from '../../context/AuthContext'
 
 export default function RecruiterCompanyProfile() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const { data: loaded } = useApi('companyProfile', mockCompany, { params: { name: user?.username || user?.name } })
   const [form, setForm] = useState(mockCompany)
   useEffect(() => { setForm(loaded) }, [loaded])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [logoPreview, setLogoPreview] = useState('')
+  const [logoMessage, setLogoMessage] = useState('')
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
 
   // live preview helpers
@@ -46,7 +50,7 @@ export default function RecruiterCompanyProfile() {
             <p className="font-body-md text-body-md text-on-surface-variant">Manage your public employer brand and company details.</p>
           </div>
           <div className="flex items-center gap-space-sm shrink-0">
-            <button className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors" id="previewBtn" type="button">
+            <button className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors" id="previewBtn" type="button" onClick={() => document.getElementById('company-live-preview')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
               <span className="material-symbols-outlined text-[18px]">open_in_new</span>
               <span>Preview Public Profile</span>
             </button>
@@ -77,7 +81,7 @@ export default function RecruiterCompanyProfile() {
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-space-lg p-space-md rounded-xl bg-surface-container">
                 <div className="relative w-20 h-20 rounded-xl bg-surface-container-lowest flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
-                  <img className="w-full h-full object-cover" data-alt="Minimalist geometric dark-mode tech company logo mark, crisp monochrome white and subtle violet linear vector emblem on a deep obsidian matte background, editorial SaaS aesthetic, studio lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD1VpJIJx1wl2TaKhy3mT-rCO8yjBrHo1cltb-WIVBZrLfF373SN-1upKvADKaxaxdcx-vfyX6isrf6lwiVbTKm4E3kiHWNlK_MP8PpaRCsrp1VGyh2Lg2NCgYWZiQFQToMIeZZHpOSuHMFkkdad1uvPkmwALl5xM74KvlffL1VU25PzH22f3j-VfCxtXE_Jb8YCxsC7QhXoJHzuKptus_KvN0QKdsvw8Fa2hoqkAEb" />
+                  <img className="w-full h-full object-cover" data-alt="Minimalist geometric dark-mode tech company logo mark, crisp monochrome white and subtle violet linear vector emblem on a deep obsidian matte background, editorial SaaS aesthetic, studio lighting" src={logoPreview || "https://lh3.googleusercontent.com/aida-public/AB6AXuD1VpJIJx1wl2TaKhy3mT-rCO8yjBrHo1cltb-WIVBZrLfF373SN-1upKvADKaxaxdcx-vfyX6isrf6lwiVbTKm4E3kiHWNlK_MP8PpaRCsrp1VGyh2Lg2NCgYWZiQFQToMIeZZHpOSuHMFkkdad1uvPkmwALl5xM74KvlffL1VU25PzH22f3j-VfCxtXE_Jb8YCxsC7QhXoJHzuKptus_KvN0QKdsvw8Fa2hoqkAEb"} />
                 </div>
                 <div className="flex flex-col gap-space-sm flex-1 min-w-0">
                   <div className="flex flex-col gap-space-xs">
@@ -88,11 +92,18 @@ export default function RecruiterCompanyProfile() {
                     <label className="cursor-pointer inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright font-label-md text-label-md transition-colors">
                       <span className="material-symbols-outlined text-[16px]">upload</span>
                       <span>Upload New</span>
-                      <input accept="image/*" className="hidden" type="file" />
+                      <input accept="image/*" className="hidden" type="file" onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        if (!file) return
+                        const reader = new FileReader()
+                        reader.onload = () => { setLogoPreview(String(reader.result || '')); setLogoMessage('Logo preview only: the current backend does not save company logos.') }
+                        reader.readAsDataURL(file)
+                      }} />
                     </label>
-                    <button className="px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors" type="button">Remove</button>
+                    <button className="px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors" type="button" onClick={() => { setLogoPreview(''); setLogoMessage('Logo preview cleared. Logo changes are not saved by the current backend.') }}>Remove</button>
                   </div>
                 </div>
+                {logoMessage && <p className="text-label-sm text-on-surface-variant" role="status">{logoMessage}</p>}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
                 <div className="flex flex-col gap-space-xs">
@@ -143,10 +154,7 @@ export default function RecruiterCompanyProfile() {
                   <span className="font-label-sm text-label-sm text-on-surface-variant uppercase">Employer Narrative</span>
                   <h2 className="font-headline-sm text-headline-sm text-on-surface">Company Description</h2>
                 </div>
-                <button className="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container text-primary hover:bg-surface-container-high font-label-md text-label-md transition-colors" id="aiRefineBtn" type="button">
-                  <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
-                  <span>Refine with AI</span>
-                </button>
+                <span className="text-label-sm text-on-surface-variant">AI refinement is not available for company profiles yet.</span>
               </div>
               <div className="flex flex-col gap-space-xs">
                 <textarea className="w-full px-space-md py-space-sm rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container transition-colors resize-none" rows="5" value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={500} defaultValue="Linear is a purpose-built tool for planning and building products. We streamline issues, projects, and roadmaps for high-velocity software teams, crafting software with uncompromising speed, precision, and design craft." />
@@ -159,7 +167,7 @@ export default function RecruiterCompanyProfile() {
               </div>
             </section>
           </div>
-          <div className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-space-md">
+          <div id="company-live-preview" className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-space-md">
             <div className="flex items-center justify-between">
               <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Live Candidate View</span>
               <span className="flex items-center gap-space-xs font-label-sm text-label-sm text-primary">
@@ -214,10 +222,10 @@ export default function RecruiterCompanyProfile() {
                       {websiteText}
                     </span>
                   </a>
-                  <span className="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md shrink-0">
+                  <button type="button" onClick={() => navigate('/recruiter/jobs')} className="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md shrink-0 hover:bg-primary-container">
                     <span>View Open Roles</span>
                     <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </span>
+                  </button>
                 </div>
               </div>
             </div>
