@@ -8,6 +8,8 @@ public class CompanyResponse {
     String name;
     String description;
     String location;
+    String industry;
+    String size;
     String website;
     Double netWorth;
 }
