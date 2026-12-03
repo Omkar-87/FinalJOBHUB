@@ -3,10 +3,19 @@ import { motion } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
-import { chatHistory as mockHistory, chatPrompts as prompts } from '../../data/mock'
+import { chatHistory as mockHistory, chatPrompts as candidatePrompts } from '../../data/mock'
 
-export default function AiChatAssistant() {
+export default function AiChatAssistant({ role = 'candidate' }) {
   const { user } = useAuth()
+  const isRecruiter = role === 'recruiter'
+  const prompts = isRecruiter
+    ? [
+        { label: 'Improve my job description' },
+        { label: 'Suggest interview questions for this role' },
+        { label: 'Summarize candidate strengths' },
+        { label: 'Find candidates for an open position' },
+      ]
+    : candidatePrompts
 
   // GET ENDPOINTS.chatHistory -> [{ id, icon, title }]   (left "Recent Conversations" list)
   const { data: history } = useApi('chatHistory', mockHistory)
@@ -82,7 +91,7 @@ export default function AiChatAssistant() {
                   Active
                 </span>
               </div>
-              <p className="font-body-sm text-body-sm text-on-surface truncate">{user?.fullName} · Java, Spring Boot</p>
+              <p className="font-body-sm text-body-sm text-on-surface truncate">{user?.fullName} · {isRecruiter ? 'Recruiter workspace' : 'Candidate profile'}</p>
             </div>
           </aside>
           <section className="lg:col-span-9 bg-surface-container-lowest flex flex-col justify-between p-space-xl gap-space-lg">
@@ -93,9 +102,9 @@ export default function AiChatAssistant() {
                     <span className="material-symbols-outlined text-primary-container text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
                     <h1 className="font-headline-md text-headline-md text-on-surface">JOBHUB AI</h1>
                   </div>
-                  <p className="font-body-md text-body-md text-on-surface-variant">How can I help you today?</p>
+                  <p className="font-body-md text-body-md text-on-surface-variant">{isRecruiter ? 'How can I help with your hiring today?' : 'How can I help you today?'}</p>
                 </div>
-                <span className="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Career Intelligence</span>
+                <span className="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">{isRecruiter ? 'Hiring Intelligence' : 'Career Intelligence'}</span>
               </div>
               <div className="flex flex-wrap gap-space-sm">
                 {prompts.map((item, i) => (
@@ -154,7 +163,7 @@ export default function AiChatAssistant() {
             </div>
             <form className="max-w-4xl w-full mx-auto" onSubmit={send}>
               <div className="flex items-center gap-space-sm bg-surface-container p-space-xs pl-space-md rounded-xl shadow-md">
-                <input autoComplete="off" className="flex-1 bg-transparent text-on-surface placeholder-on-surface-variant font-body-md text-body-md focus:outline-none py-space-sm" placeholder="Ask JOBHUB AI about roles, skill gaps, or job descriptions..." type="text" value={input} onChange={(e) => setInput(e.target.value)} />
+                <input autoComplete="off" className="flex-1 bg-transparent text-on-surface placeholder-on-surface-variant font-body-md text-body-md focus:outline-none py-space-sm" placeholder={isRecruiter ? 'Ask JOBHUB AI about job descriptions, candidates, or interviews...' : 'Ask JOBHUB AI about roles, skill gaps, or job descriptions...'} type="text" value={input} onChange={(e) => setInput(e.target.value)} />
                 <button className="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md cursor-pointer shrink-0" type="submit">
                   <span>Send</span>
                   <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
