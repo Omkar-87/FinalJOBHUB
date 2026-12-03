@@ -299,7 +299,7 @@ export const api = {
     let payload = body
     if (key === 'toggleSaveJob') payload = { jobId: body?.jobId ?? params.id }
     if (key === 'updateCandidateProfile') payload = profilePayload(body)
-    if (key === 'postJob') {
+    if (key === 'postJob' || key === 'updateJob') {
       const numberValue = (value) => {
         if (value == null || value === '') return null
         const parsed = Number(String(value).replace(/[^0-9.]/g, ''))
