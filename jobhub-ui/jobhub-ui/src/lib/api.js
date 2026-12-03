@@ -302,15 +302,15 @@ export const api = {
     if (key === 'postJob') {
       const numberValue = (value) => {
         if (value == null || value === '') return null
-        const parsed = Number(String(value).replace(/[^\\d.]/g, ''))
+        const parsed = Number(String(value).replace(/[^0-9.]/g, ''))
         return Number.isFinite(parsed) ? parsed : null
       }
-      const years = String(body?.experience || '').match(/\\d+/)?.[0]
+      const years = String(body?.experience || '').match(/[0-9]+/)?.[0]
       const mode = String(body?.workMode || '')
       payload = {
         ...body,
-        jobType: String(body?.jobType || 'FULL_TIME').toUpperCase().replace(/[\\s-]+/g, '_'),
-        workMode: !mode || mode.includes('/') ? null : mode.toUpperCase().replace(/[\\s-]+/g, '_'),
+        jobType: String(body?.jobType || 'FULL_TIME').toUpperCase().replaceAll(' ', '_').replaceAll('-', '_'),
+        workMode: !mode || mode.includes('/') ? null : mode.toUpperCase().replaceAll(' ', '_').replaceAll('-', '_'),
         salaryMin: numberValue(body?.salaryMin),
         salaryMax: numberValue(body?.salaryMax),
         experienceRequired: years ? Number(years) : null,
