@@ -3,16 +3,25 @@ import { motion } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
-import { chatHistory as mockHistory, chatPrompts as prompts, chatSeed } from '../../data/mock'
+import { chatHistory as mockHistory, chatPrompts as candidatePrompts } from '../../data/mock'
 
-export default function AiChatAssistant() {
+export default function AiChatAssistant({ role = 'candidate' }) {
   const { user } = useAuth()
+  const isRecruiter = role === 'recruiter'
+  const prompts = isRecruiter
+    ? [
+        { label: 'Improve my job description' },
+        { label: 'Suggest interview questions for this role' },
+        { label: 'Summarize candidate strengths' },
+        { label: 'Find candidates for an open position' },
+      ]
+    : candidatePrompts
 
   // GET ENDPOINTS.chatHistory -> [{ id, icon, title }]   (left "Recent Conversations" list)
   const { data: history } = useApi('chatHistory', mockHistory)
 
-  const [activeChat, setActiveChat] = useState(1)
-  const [messages, setMessages] = useState(chatSeed) // [{ role:'user'|'assistant', text, jobs? }]
+  const [activeChat, setActiveChat] = useState(null)
+  const [messages, setMessages] = useState([]) // [{ role:'user'|'assistant', text, jobs? }]
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
   const endRef = useRef(null)
@@ -21,8 +30,13 @@ export default function AiChatAssistant() {
 
   const newChat = () => { setMessages([]); setInput(''); setActiveChat(null) }
 
-  // POST ENDPOINTS.chatSend  body: { sessionId, message }  ->  { sessionId, reply, jobs? }
-  // `jobs` (optional) renders the job cards under the reply: [{ company, title, match, location, skills }]
+  const openChat = async (id) => {
+    setActiveChat(id)
+    try { setMessages(await api.get('chatMessages', { params: { id } })) }
+    catch (error) { setMessages([{ role: 'assistant', text: `Could not load this conversation: ${error.message}` }]) }
+  }
+
+  // POST ENDPOINTS.chatSend body: { conversationId, message } -> { conversationId, response }
   const send = async (e) => {
     e.preventDefault()
     const text = input.trim()
@@ -31,13 +45,13 @@ export default function AiChatAssistant() {
     setInput('')
     setTyping(true)
     try {
-      const res = await api.send('chatSend', { method: 'POST', body: { sessionId: activeChat, message: text } })
+      const res = await api.send('chatSend', { method: 'POST', body: { conversationId: activeChat, message: text } })
       if (res.__mock) {
         await new Promise((r) => setTimeout(r, 700))
-        setMessages((m) => [...m, { role: 'assistant', text: 'Demo reply — paste your chat endpoint into src/lib/endpoints.js (chatSend) to get real AI answers.' }])
+        setMessages((m) => [...m, { role: 'assistant', text: 'The chat endpoint is not configured.' }])
       } else {
-        if (res.sessionId) setActiveChat(res.sessionId)
-        setMessages((m) => [...m, { role: 'assistant', text: res.reply, jobs: res.jobs }])
+        if (res.conversationId) setActiveChat(res.conversationId)
+        setMessages((m) => [...m, { role: 'assistant', text: res.response }])
       }
     } catch (err) {
       setMessages((m) => [...m, { role: 'assistant', text: 'Sorry — something went wrong: ' + err.message }])
@@ -60,7 +74,7 @@ export default function AiChatAssistant() {
                 <span className="px-space-sm py-space-xs font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Recent Conversations</span>
                 <div className="flex flex-col gap-space-xs" id="history-list">
                   {history.map((item, i) => (
-                      <button key={item.id} type="button" onClick={() => setActiveChat(item.id)} className={`history-item w-full text-left flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg transition-colors cursor-pointer ${activeChat === item.id ? "bg-surface-container-high text-on-surface" : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"}`}>
+                      <button key={item.id} type="button" onClick={() => openChat(item.id)} className={`history-item w-full text-left flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg transition-colors cursor-pointer ${activeChat === item.id ? "bg-surface-container-high text-on-surface" : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"}`}>
                         <span className={`material-symbols-outlined text-[16px] shrink-0 ${activeChat === item.id ? "text-primary" : ""}`}>{item.icon}</span>
                         <span className="font-body-sm text-body-sm truncate">{item.title}</span>
                       </button>
@@ -76,7 +90,7 @@ export default function AiChatAssistant() {
                   Active
                 </span>
               </div>
-              <p className="font-body-sm text-body-sm text-on-surface truncate">{user?.fullName} · Java, Spring Boot</p>
+              <p className="font-body-sm text-body-sm text-on-surface truncate">{user?.fullName} · {isRecruiter ? 'Recruiter workspace' : 'Candidate profile'}</p>
             </div>
           </aside>
           <section className="lg:col-span-9 bg-surface-container-lowest flex flex-col justify-between p-space-xl gap-space-lg">
@@ -87,9 +101,9 @@ export default function AiChatAssistant() {
                     <span className="material-symbols-outlined text-primary-container text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
                     <h1 className="font-headline-md text-headline-md text-on-surface">JOBHUB AI</h1>
                   </div>
-                  <p className="font-body-md text-body-md text-on-surface-variant">How can I help you today?</p>
+                  <p className="font-body-md text-body-md text-on-surface-variant">{isRecruiter ? 'How can I help with your hiring today?' : 'How can I help you today?'}</p>
                 </div>
-                <span className="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Career Intelligence</span>
+                <span className="px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">{isRecruiter ? 'Hiring Intelligence' : 'Career Intelligence'}</span>
               </div>
               <div className="flex flex-wrap gap-space-sm">
                 {prompts.map((item, i) => (
@@ -148,7 +162,7 @@ export default function AiChatAssistant() {
             </div>
             <form className="max-w-4xl w-full mx-auto" onSubmit={send}>
               <div className="flex items-center gap-space-sm bg-surface-container p-space-xs pl-space-md rounded-xl shadow-md">
-                <input autoComplete="off" className="flex-1 bg-transparent text-on-surface placeholder-on-surface-variant font-body-md text-body-md focus:outline-none py-space-sm" placeholder="Ask JOBHUB AI about roles, skill gaps, or job descriptions..." type="text" value={input} onChange={(e) => setInput(e.target.value)} />
+                <input autoComplete="off" className="flex-1 bg-transparent text-on-surface placeholder-on-surface-variant font-body-md text-body-md focus:outline-none py-space-sm" placeholder={isRecruiter ? 'Ask JOBHUB AI about job descriptions, candidates, or interviews...' : 'Ask JOBHUB AI about roles, skill gaps, or job descriptions...'} type="text" value={input} onChange={(e) => setInput(e.target.value)} />
                 <button className="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md cursor-pointer shrink-0" type="submit">
                   <span>Send</span>
                   <span className="material-symbols-outlined text-[16px]">arrow_upward</span>

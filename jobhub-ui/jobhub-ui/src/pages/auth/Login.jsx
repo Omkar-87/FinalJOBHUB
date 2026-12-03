@@ -96,10 +96,10 @@ export default function Login() {
               </div>
               <form className="flex flex-col gap-5" onSubmit={handleLogin}>
                 <div className="flex flex-col gap-2">
-                  <label className="font-label-md text-label-md text-on-surface-variant" htmlFor="email">Work Email</label>
+                  <label className="font-label-md text-label-md text-on-surface-variant" htmlFor="email">Username</label>
                   <div className="relative flex items-center">
                     <span className="material-symbols-outlined absolute left-3.5 text-outline text-[18px] pointer-events-none">mail</span>
-                    <input className="w-full bg-surface-container pl-10 pr-4 py-3 rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-high transition-colors" placeholder="name@company.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required={true} />
+                    <input className="w-full bg-surface-container pl-10 pr-4 py-3 rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-high transition-colors" placeholder="Enter your username" type="text" value={email} onChange={(e) => setEmail(e.target.value)} required={true} />
                   </div>
                 </div>
                 <div className="flex flex-col gap-2">

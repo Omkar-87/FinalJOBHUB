@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 
 export default function PostJob() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const editId = searchParams.get('edit')
   const [form, setForm] = useState({
     "title": "Staff Frontend Engineer",
     "company": "Linear",
@@ -21,12 +23,59 @@ export default function PostJob() {
   const [prefInput, setPrefInput] = useState('')
   const [status, setStatus] = useState('Active') // 'Active' | 'Draft'
   const [saving, setSaving] = useState(false)
+  const descriptionRef = useRef(null)
   const statusOptions = [
     { value: 'Active', title: 'Active', desc: 'Immediately visible to candidates and eligible for AI matching.' },
     { value: 'Draft', title: 'Draft', desc: 'Save internally for team review before publishing.' },
   ]
 
+  const [loadingJob, setLoadingJob] = useState(false)
+  useEffect(() => {
+    if (!editId) return
+    let active = true
+    setLoadingJob(true)
+    api.get('jobDetails', { params: { id: editId } }).then((job) => {
+      if (!active) return
+      setForm({
+        title: job.title || '',
+        company: job.companyName || job.company?.name || '',
+        location: job.location || '',
+        jobType: String(job.jobType || 'FULL_TIME').replaceAll('_', ' '),
+        workMode: job.workMode ? ({ ONSITE: 'On-site' }[job.workMode] || String(job.workMode).toLowerCase().replace(/^./, (letter) => letter.toUpperCase())) : '',
+        experience: job.experienceRequired == null ? '' : `${job.experienceRequired} years`,
+        salaryMin: job.salaryMin == null ? '' : String(job.salaryMin),
+        salaryMax: job.salaryMax == null ? '' : String(job.salaryMax),
+        description: job.description || '',
+      })
+      setRequiredSkills(job.requiredSkills || job.skills || [])
+      setPreferredSkills(job.preferredSkills || [])
+      setStatus(job.status === 'OPEN' ? 'Active' : 'Draft')
+    }).catch((error) => alert(error.message || 'Could not load this job for editing')).finally(() => {
+      if (active) setLoadingJob(false)
+    })
+    return () => { active = false }
+  }, [editId])
+
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
+  const formatDescription = (format) => {
+    const input = descriptionRef.current
+    const start = input?.selectionStart ?? form.description.length
+    const end = input?.selectionEnd ?? form.description.length
+    const selected = form.description.slice(start, end) || 'text'
+    let inserted = selected
+    if (format === 'bold') inserted = `**${selected}**`
+    if (format === 'italic') inserted = `*${selected}*`
+    if (format === 'code') inserted = `\x60${selected}\x60`
+    if (format === 'link') inserted = `[${selected}](https://)`
+    if (format === 'list') inserted = selected.split('\n').map((line) => `- ${line}`).join('\n')
+    const next = form.description.slice(0, start) + inserted + form.description.slice(end)
+    set('description', next)
+    requestAnimationFrame(() => {
+      input?.focus()
+      const cursor = start + inserted.length
+      input?.setSelectionRange(cursor, cursor)
+    })
+  }
 
   // Enter in a skill box adds a chip
   const addSkill = (e, value, setValue, setList) => {
@@ -46,7 +95,7 @@ export default function PostJob() {
     e.preventDefault()
     setSaving(true)
     try {
-      await api.send('postJob', { method: 'POST', body: { ...form, requiredSkills, preferredSkills, status: nextStatus } })
+      await api.send(editId ? 'updateJob' : 'postJob', { method: editId ? 'PUT' : 'POST', params: { id: editId }, body: { ...form, requiredSkills, preferredSkills, status: nextStatus } })
       navigate('/recruiter/jobs')
     } catch (err) {
       alert(err.message || 'Could not save the job')
@@ -63,19 +112,20 @@ export default function PostJob() {
             <div className="flex items-center gap-space-sm">
               <span className="font-label-sm text-label-sm uppercase text-primary tracking-wider">Recruiter Workspace</span>
               <span className="text-on-surface-variant font-label-sm text-label-sm">/</span>
-              <span className="font-label-sm text-label-sm uppercase text-on-surface-variant">New Listing</span>
+              <span className="font-label-sm text-label-sm uppercase text-on-surface-variant">{editId ? 'Edit Listing' : 'New Listing'}</span>
             </div>
-            <h1 className="font-headline-lg text-headline-lg text-on-surface">Post a Job</h1>
+            <h1 className="font-headline-lg text-headline-lg text-on-surface">{editId ? 'Edit Job' : 'Post a Job'}</h1>
             <p className="font-body-md text-body-md text-on-surface-variant">Create a new job listing to attract top engineering and product talent.</p>
           </div>
           <div className="flex items-center gap-space-sm shrink-0">
             <button className="px-space-md py-space-sm rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors" type="button" onClick={(e) => submit(e, 'Draft')} disabled={saving}>Save Draft</button>
             <button className="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-label-md text-label-md transition-colors shadow-sm" type="button" onClick={(e) => submit(e, status)} disabled={saving}>
               <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-              <span>Publish Job</span>
+              <span>{saving ? 'Saving…' : editId ? 'Save Changes' : 'Publish Job'}</span>
             </button>
           </div>
         </div>
+        {loadingJob && <p className="mb-space-md text-on-surface-variant">Loading job…</p>}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
           <form className="lg:col-span-8 flex flex-col gap-space-lg" onSubmit={(e) => submit(e, status)}>
             <section className="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-md">
@@ -166,33 +216,30 @@ export default function PostJob() {
                   <span className="font-label-sm text-label-sm text-primary bg-surface-container px-space-sm py-space-xs rounded-lg">03</span>
                   <h2 className="font-headline-sm text-headline-sm text-on-surface">Job Description</h2>
                 </div>
-                <button className="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container text-primary hover:bg-surface-container-high font-label-sm text-label-sm transition-colors" type="button" onClick={() => { /* TODO: call your AI "polish description" endpoint and setForm(...) with the result */ }}>
-                  <span className="material-symbols-outlined text-[15px]">auto_awesome</span>
-                  <span>AI Polish</span>
-                </button>
+                <span className="font-label-sm text-label-sm text-on-surface-variant">Markdown formatting tools</span>
               </div>
               <div className="bg-surface-container rounded-xl overflow-hidden flex flex-col">
                 <div className="flex items-center justify-between px-space-md py-space-sm bg-surface-container-high">
                   <div className="flex items-center gap-space-xs">
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Bold" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Bold" type="button" onClick={() => formatDescription('bold')}>
                       <span className="material-symbols-outlined text-[18px]">format_bold</span>
                     </button>
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Italic" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Italic" type="button" onClick={() => formatDescription('italic')}>
                       <span className="material-symbols-outlined text-[18px]">format_italic</span>
                     </button>
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Bullet List" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Bullet List" type="button" onClick={() => formatDescription('list')}>
                       <span className="material-symbols-outlined text-[18px]">format_list_bulleted</span>
                     </button>
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Link" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Link" type="button" onClick={() => formatDescription('link')}>
                       <span className="material-symbols-outlined text-[18px]">link</span>
                     </button>
-                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Code" type="button">
+                    <button className="toolbar-btn p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Code" type="button" onClick={() => formatDescription('code')}>
                       <span className="material-symbols-outlined text-[18px]">code</span>
                     </button>
                   </div>
                   <span className="font-label-sm text-label-sm text-on-surface-variant">Markdown supported</span>
                 </div>
-                <textarea className="w-full bg-surface-container p-space-md font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none resize-y" rows="7" value={form.description} onChange={(e) => set("description", e.target.value)} defaultValue="We are looking for a Staff Frontend Engineer to architect high-performance, real-time collaborative interfaces at Linear. You will lead core rendering optimizations, design system primitives, and local-first sync engines.\n\nKey Responsibilities:\n- Architect sub-16ms UI interactions and keyboard-first workflows.\n- Partner with Product and Design to craft editorial-grade developer tools.\n- Mentor senior engineers and establish frontend performance benchmarks." />
+                <textarea ref={descriptionRef} className="w-full bg-surface-container p-space-md font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none resize-y" rows="7" value={form.description} onChange={(e) => set("description", e.target.value)} defaultValue="We are looking for a Staff Frontend Engineer to architect high-performance, real-time collaborative interfaces at Linear. You will lead core rendering optimizations, design system primitives, and local-first sync engines.\n\nKey Responsibilities:\n- Architect sub-16ms UI interactions and keyboard-first workflows.\n- Partner with Product and Design to craft editorial-grade developer tools.\n- Mentor senior engineers and establish frontend performance benchmarks." />
               </div>
             </section>
             <section className="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-md">

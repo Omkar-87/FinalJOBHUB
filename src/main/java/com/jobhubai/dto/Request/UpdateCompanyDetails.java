@@ -9,6 +9,10 @@ public class UpdateCompanyDetails {
     private String name;
     private String description;
     private String location;
+
+    private String industry;
+
+    private String size;
     private String website;
     private Double netWorth;
 }

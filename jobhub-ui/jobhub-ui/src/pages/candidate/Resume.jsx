@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { api } from '../../lib/api'
+import { api, getToken } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { currentResume } from '../../data/mock'
 
@@ -8,6 +8,7 @@ export default function Resume() {
   const { data: file, setData: setFile } = useApi('resume', currentResume)
   const fileInput = useRef(null)
   const [zoom, setZoom] = useState(100)
+  const [resumeError, setResumeError] = useState('')
 
   // Upload / Replace: sends multipart/form-data (field "file") to ENDPOINTS.uploadResume
   const onPick = async (e) => {
@@ -21,6 +22,24 @@ export default function Resume() {
       if (res && !res.__mock && res.fileName) setFile({ fileName: res.fileName, meta: res.meta || `Uploaded Just Now • ${res.sizeMb ?? ''} MB` })
     } catch (err) { console.error(err) }
     e.target.value = ''
+  }
+
+  const downloadResume = async () => {
+    setResumeError('')
+    try {
+      const token = getToken()
+      const response = await fetch('/api/files/resume', { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      if (!response.ok) throw new Error(response.status === 404 ? 'Upload a resume before downloading it.' : `Download failed (${response.status}).`)
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = file.fileName || 'resume.pdf'
+      anchor.click()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      setResumeError(error.message || 'Could not download your resume.')
+    }
   }
 
   // Remove: DELETE ENDPOINTS.deleteResume
@@ -40,13 +59,14 @@ export default function Resume() {
               <p className="font-body-md text-body-md text-on-surface-variant">Manage your primary resume used for applications and AI matching.</p>
             </div>
             <div className="flex items-center gap-space-sm">
-              <input accept=".pdf,.doc,.docx" className="hidden" type="file" ref={fileInput} onChange={onPick} />
+              <input accept=".pdf" className="hidden" type="file" ref={fileInput} onChange={onPick} />
               <button className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md shadow-sm" type="button" onClick={() => fileInput.current?.click()}>
                 <span className="material-symbols-outlined text-[18px]">upload_file</span>
                 <span>Upload Resume</span>
               </button>
             </div>
           </div>
+          {resumeError && <p role="alert" className="mt-space-md rounded-lg bg-error-container p-space-md text-on-error-container">{resumeError}</p>}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg mt-space-xl items-start">
             <div className="lg:col-span-4 flex flex-col gap-space-lg">
               <div className="bg-surface-container rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
@@ -129,7 +149,7 @@ export default function Resume() {
                       <span className="material-symbols-outlined text-[16px]">add</span>
                     </button>
                   </div>
-                  <button className="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright transition-colors font-label-sm text-label-sm" type="button">
+                  <button className="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright transition-colors font-label-sm text-label-sm" type="button" onClick={downloadResume} disabled={!file.fileName || file.fileName === 'No active resume'}>
                     <span className="material-symbols-outlined text-[16px]">download</span>
                     <span>Download</span>
                   </button>

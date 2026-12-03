@@ -46,6 +46,11 @@ public class CompanyController {
     {
         return companyService.findCompany(name);
     }
+
+    @GetMapping("/profile")
+    public CompanyResponse getMyCompanyProfile(Authentication authentication) {
+        return companyService.findMyCompany(authentication.getName());
+    }
     @PatchMapping("/profile")
     public void updateCompany(
             @RequestBody UpdateCompanyDetails dto,

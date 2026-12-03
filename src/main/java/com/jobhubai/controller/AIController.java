@@ -7,6 +7,9 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/ai")
 public class AIController {
@@ -16,7 +19,16 @@ public class AIController {
 
     public AIController(AIServic aiService) {
         this.aiService = aiService;
-        aiService = null;
+    }
+
+    @GetMapping("/conversations")
+    public List<Map<String, Object>> conversations(Authentication authentication) {
+        return aiService.getConversations(authentication.getName());
+    }
+
+    @GetMapping("/conversations/{id}/messages")
+    public List<Map<String, String>> conversationMessages(@PathVariable Long id, Authentication authentication) {
+        return aiService.getConversationMessages(id, authentication.getName());
     }
 
     @PostMapping("/chat")

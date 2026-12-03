@@ -47,6 +47,16 @@ export default function RecruiterDashboard() {
   const chart = buildChart(trends[range])
   const maxJob = Math.max(...byJob.map((j) => Number(j.count)), 1)
   const totalApps = byJob.reduce((sum, j) => sum + Number(j.count), 0)
+  const exportReport = () => {
+    const rows = [['Metric', 'Value'], ...stats.map((item) => [item.label, item.value])]
+    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'jobhub-recruiter-report.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
 
   return (
     <>
@@ -62,7 +72,7 @@ export default function RecruiterDashboard() {
             <p className="font-body-md text-body-md text-on-surface-variant">Here is an overview of your active hiring pipeline.</p>
           </div>
           <div className="flex items-center gap-space-sm shrink-0">
-            <button className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors shadow-sm" type="button">
+            <button className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors shadow-sm" type="button" onClick={exportReport}>
               <span className="material-symbols-outlined text-[18px]">download</span>
               <span>Export Report</span>
             </button>
@@ -88,58 +98,14 @@ export default function RecruiterDashboard() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter pb-space-xl">
           <div className="lg:col-span-8 flex flex-col gap-gutter">
-            <div className="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-lg shadow-sm">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
-                <div className="flex flex-col gap-space-xs">
-                  <span className="font-label-sm text-label-sm uppercase text-on-surface-variant">02 / Velocity</span>
-                  <h2 className="font-headline-sm text-headline-sm text-on-surface">Application Trends</h2>
-                </div>
-                <div className="flex items-center gap-space-xs bg-surface-container p-space-xs rounded-xl self-start">
-                  {ranges.map((item, i) => (
-                      <button key={item.key} type="button" onClick={() => setRange(item.key)} className={range === item.key ? "range-btn px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors" : "range-btn px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors"}>{item.label}</button>
-                  ))}
-                </div>
+            <div className="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-md shadow-sm">
+              <div className="flex flex-col gap-space-xs">
+                <span className="font-label-sm text-label-sm uppercase text-on-surface-variant">02 / Pipeline</span>
+                <h2 className="font-headline-sm text-headline-sm text-on-surface">Application status totals</h2>
               </div>
-              <div className="relative w-full h-60">
-                {tip && (
-                <div className="absolute z-10 pointer-events-none bg-surface-container-highest text-on-surface px-space-sm py-space-xs rounded-lg shadow-md font-label-sm text-label-sm" style={{ left: `${(tip.x / 720) * 100}%`, top: `${(tip.y / 220) * 100}%`, transform: "translate(-50%, -150%)" }}>
-                  {tip.label}
-                </div>
-                )}
-                <svg className="w-full h-full overflow-visible" preserveaspectratio="none" viewBox="0 0 720 220">
-<defs>
-  <linearGradient id="areaGrad" x1="0" x2="0" y1="0" y2="1">
-    <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
-    <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-  </linearGradient>
-</defs>
-<g className="text-surface-container-high">
-  <line stroke="currentColor" strokeDasharray="3 4" strokeWidth="1" x1="0" x2="720" y1="30" y2="30" />
-  <line stroke="currentColor" strokeDasharray="3 4" strokeWidth="1" x1="0" x2="720" y1="85" y2="85" />
-  <line stroke="currentColor" strokeDasharray="3 4" strokeWidth="1" x1="0" x2="720" y1="140" y2="140" />
-  <line stroke="currentColor" strokeWidth="1" x1="0" x2="720" y1="195" y2="195" />
-</g>
-<motion.path className="text-primary-container" fill="url(#areaGrad)" initial={false} animate={{ d: chart.area }} transition={{ duration: 0.5, ease: 'easeInOut' }} />
-<motion.path className="text-primary-container" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" initial={false} animate={{ d: chart.line }} transition={{ duration: 0.5, ease: 'easeInOut' }} />
-<g className="text-primary">
-  {chart.pts.slice(1).map((p, i, arr) => (
-    <circle
-      key={i}
-      cx={p.x}
-      cy={p.y}
-      r={i === arr.length - 1 ? 4 : 3.5}
-      fill="currentColor"
-      className={`cursor-pointer transition-opacity ${i === arr.length - 1 ? '' : 'opacity-0 hover:opacity-100'}`}
-      onMouseEnter={() => setTip({ x: p.x, y: p.y, label: `${p.label}: ${p.value} apps` })}
-      onMouseLeave={() => setTip(null)}
-    />
-  ))}
-</g>
-                </svg>
-              </div>
-              <div className="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
-                {AXIS[range].map((l) => <span key={l}>{l}</span>)}
-              </div>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                The backend currently provides aggregate application counts. Date-based trend history is not available yet.
+              </p>
             </div>
             <div className="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-lg shadow-sm">
               <div className="flex items-center justify-between">
@@ -191,7 +157,7 @@ export default function RecruiterDashboard() {
                       </div>
                       <span className={CAND_STATUS[item.status]}>{item.status}</span>
                     </div>
-                    <button className="w-full py-space-xs rounded-lg bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-md text-label-md transition-colors" type="button">View Profile</button>
+                    <button className="w-full py-space-xs rounded-lg bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-md text-label-md transition-colors" type="button" onClick={() => navigate('/recruiter/applications')}>View Applications</button>
                   </div>
               ))}
             </div>
