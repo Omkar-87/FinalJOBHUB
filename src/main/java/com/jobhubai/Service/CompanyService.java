@@ -62,6 +62,8 @@ public class CompanyService {
         Company company=new Company();
         company.setDescription(companyDetails.getDescription());
         company.setLocation(companyDetails.getLocation());
+        company.setIndustry(companyDetails.getIndustry());
+        company.setSize(companyDetails.getSize());
         company.setNetWorth(companyDetails.getNetWorth());
         company.setWebsite(companyDetails.getWebsite());
         company.setUser(user);
@@ -116,10 +118,20 @@ public class CompanyService {
         company.setLocation(companyDetails.getLocation());
         company.setWebsite(companyDetails.getWebsite());
         company.setNetWorth(companyDetails.getNetWorth());
+        company.setIndustry(companyDetails.getIndustry());
+        company.setSize(companyDetails.getSize());
 
         companyRepo.save(company);
     }
 
+
+    public CompanyResponse findMyCompany(String username) {
+        User user = repo.findByUsername(username);
+        if (user == null) throw new NotFound("User not found");
+        Company company = user.getCompany();
+        if (company == null) throw new NotFound("Company not found for recruiter");
+        return toCompanyResponse.toResponse(company);
+    }
 
     public List<JobResponse> findJobs(Long id) {
         Optional<Company> companyOpt = companyRepo.findById(id);
