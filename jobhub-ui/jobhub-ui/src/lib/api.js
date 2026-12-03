@@ -163,6 +163,8 @@ function normalize(key, data) {
       meta: data?.uploadedAt ? `Uploaded ${dateLabel(data.uploadedAt)}` : '',
     }
   }
+  if (key === 'chatHistory') return asList(data).map((item) => ({ ...item, icon: 'chat' }))
+  if (key === 'chatMessages') return asList(data).map((item) => ({ role: item.role, text: item.text }))
   if (key === 'chatSend') return {
     ...data,
     sessionId: data?.conversationId,
