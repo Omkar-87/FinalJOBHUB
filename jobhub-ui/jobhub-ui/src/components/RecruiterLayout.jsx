@@ -13,6 +13,7 @@ const NAV = [
   { to: '/recruiter/candidates', icon: 'group', label: 'Candidates' },
   { to: '/recruiter/analytics', icon: 'bar_chart', label: 'Analytics' },
   { to: '/recruiter/company', icon: 'domain', label: 'Company Profile' },
+  { to: '/recruiter/assistant', icon: 'auto_awesome', label: 'AI Assistant' },
   { to: '/recruiter/settings', icon: 'settings', label: 'Settings' },
 ]
 
@@ -92,6 +93,10 @@ export default function RecruiterLayout() {
                 <span>Search...</span>
               </span>
               <span>Open job listings</span>
+            </button>
+            <button type="button" onClick={() => navigate('/recruiter/assistant')} className="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md">
+              <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+              <span>JOBHUB AI</span>
             </button>
             <button type="button" onClick={() => navigate('/recruiter/applications')} className="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md">
               <span className="material-symbols-outlined text-[16px]">description</span>
