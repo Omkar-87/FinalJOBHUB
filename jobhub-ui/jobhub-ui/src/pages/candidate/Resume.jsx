@@ -40,7 +40,7 @@ export default function Resume() {
               <p className="font-body-md text-body-md text-on-surface-variant">Manage your primary resume used for applications and AI matching.</p>
             </div>
             <div className="flex items-center gap-space-sm">
-              <input accept=".pdf,.doc,.docx" className="hidden" type="file" ref={fileInput} onChange={onPick} />
+              <input accept=".pdf" className="hidden" type="file" ref={fileInput} onChange={onPick} />
               <button className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md shadow-sm" type="button" onClick={() => fileInput.current?.click()}>
                 <span className="material-symbols-outlined text-[18px]">upload_file</span>
                 <span>Upload Resume</span>
