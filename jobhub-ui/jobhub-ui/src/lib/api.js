@@ -32,7 +32,7 @@ function mapJob(job = {}) {
     salary: formatSalary(job.salaryMin, job.salaryMax),
     match: label(job.jobType || 'Open role'),
     type: label(job.jobType),
-    status: job.status === 'OPEN' ? 'Active' : job.status === 'CLOSED' ? 'Draft' : label(job.status),
+    status: job.status === 'OPEN' ? 'Active' : label(job.status),
     posted: dateLabel(job.postedAt),
     applications: job.applications ?? 0,
     newApplications: job.newApplications ?? 0,
