@@ -47,6 +47,16 @@ export default function RecruiterDashboard() {
   const chart = buildChart(trends[range])
   const maxJob = Math.max(...byJob.map((j) => Number(j.count)), 1)
   const totalApps = byJob.reduce((sum, j) => sum + Number(j.count), 0)
+  const exportReport = () => {
+    const rows = [['Metric', 'Value'], ...stats.map((item) => [item.label, item.value])]
+    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'jobhub-recruiter-report.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
 
   return (
     <>
@@ -62,7 +72,7 @@ export default function RecruiterDashboard() {
             <p className="font-body-md text-body-md text-on-surface-variant">Here is an overview of your active hiring pipeline.</p>
           </div>
           <div className="flex items-center gap-space-sm shrink-0">
-            <button className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors shadow-sm" type="button">
+            <button className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors shadow-sm" type="button" onClick={exportReport}>
               <span className="material-symbols-outlined text-[18px]">download</span>
               <span>Export Report</span>
             </button>
@@ -147,7 +157,7 @@ export default function RecruiterDashboard() {
                       </div>
                       <span className={CAND_STATUS[item.status]}>{item.status}</span>
                     </div>
-                    <button className="w-full py-space-xs rounded-lg bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-md text-label-md transition-colors" type="button">View Profile</button>
+                    <button className="w-full py-space-xs rounded-lg bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container text-on-surface font-label-md text-label-md transition-colors" type="button" onClick={() => navigate('/recruiter/applications')}>View Applications</button>
                   </div>
               ))}
             </div>
