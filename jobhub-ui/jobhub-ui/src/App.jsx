@@ -13,6 +13,7 @@ import CompaniesDirectory from './pages/public/CompaniesDirectory'
 import CandidateDashboard from './pages/candidate/CandidateDashboard'
 import MyApplications from './pages/candidate/MyApplications'
 import CandidateProfile from './pages/candidate/CandidateProfile'
+import Jobs from './pages/candidate/Jobs'
 import Resume from './pages/candidate/Resume'
 import AiChatAssistant from './pages/candidate/AiChatAssistant'
 
@@ -50,9 +51,9 @@ export default function App() {
           <Route path="/candidate/resume" element={<Resume />} />
           <Route path="/candidate/assistant" element={<AiChatAssistant />} />
           {/* no screen in the Stitch export for these yet */}
-          <Route path="/candidate/jobs" element={<ComingSoon />} />
-          <Route path="/candidate/saved" element={<ComingSoon />} />
-          <Route path="/candidate/recommendations" element={<ComingSoon />} />
+          <Route path="/candidate/jobs" element={<Jobs />} />
+          <Route path="/candidate/saved" element={<Jobs savedOnly />} />
+          <Route path="/candidate/recommendations" element={<Jobs />} />
           <Route path="/candidate/settings" element={<ComingSoon />} />
         </Route>
       </Route>
