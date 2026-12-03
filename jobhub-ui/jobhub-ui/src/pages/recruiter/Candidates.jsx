@@ -24,6 +24,7 @@ export default function Candidates() {
 
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [selectedCandidate, setSelectedCandidate] = useState(null)
   const q = query.trim().toLowerCase()
   const visible = candidates.filter((c) => {
     const hay = `${c.name} ${c.title} ${c.skills.join(' ')} ${c.meta}`.toLowerCase()
@@ -107,8 +108,8 @@ export default function Candidates() {
     </div>
     <div className="pt-space-md mt-space-md flex items-center justify-between">
       <span className="font-label-sm text-label-sm text-on-surface-variant">{c.availability}</span>
-      {/* TODO: View Profile -> navigate to your candidate detail screen (c.id) */}
-      <button className="px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface group-hover:bg-primary-container group-hover:text-on-primary-container font-label-md text-label-md transition-colors" type="button">
+      
+      <button className="px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface group-hover:bg-primary-container group-hover:text-on-primary-container font-label-md text-label-md transition-colors" type="button" onClick={() => setSelectedCandidate(c)}>
         View Profile
       </button>
     </div>
@@ -121,6 +122,17 @@ export default function Candidates() {
           <p className="font-title-md text-title-md text-on-surface">No matching candidates found</p>
           <p className="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Try adjusting your search query or clearing active filters.</p>
         </div>
+        )}
+        {selectedCandidate && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedCandidate(null) }}>
+            <section className="w-full max-w-lg rounded-2xl bg-surface-container p-space-lg shadow-xl" role="dialog" aria-modal="true" aria-labelledby="candidate-detail-title">
+              <h2 id="candidate-detail-title" className="font-headline-sm text-headline-sm text-on-surface">{selectedCandidate.name}</h2>
+              <p className="mt-1 text-body-md text-on-surface-variant">{selectedCandidate.title}</p>
+              <p className="mt-space-md text-body-sm text-on-surface-variant">{selectedCandidate.meta || 'Candidate applied to one of your jobs.'}</p>
+              <div className="mt-space-md flex flex-wrap gap-space-sm">{selectedCandidate.skills.map((skill) => <span key={skill} className="rounded-full bg-surface-container-high px-space-sm py-space-xs text-body-sm text-on-surface">{skill}</span>)}</div>
+              <div className="mt-space-lg flex justify-end"><button className="rounded-lg bg-primary-container px-space-md py-space-sm text-on-primary-container" type="button" onClick={() => setSelectedCandidate(null)}>Close</button></div>
+            </section>
+          </div>
         )}
       </div>
     </>
