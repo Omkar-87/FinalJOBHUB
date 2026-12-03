@@ -20,7 +20,8 @@ export const ENDPOINTS = {
   resume: '/api/files/resume/metadata',
   uploadResume: '/api/files/resume',
   deleteResume: '/api/files/resume',
-  chatHistory: '', // No conversation-history GET endpoint exists in the backend yet.
+  chatHistory: '/api/ai/conversations',
+  chatMessages: '/api/ai/conversations/:id/messages',
   chatSend: '/api/ai/chat',
 
   recruiterDashboard: '/api/recruiter/stats',
