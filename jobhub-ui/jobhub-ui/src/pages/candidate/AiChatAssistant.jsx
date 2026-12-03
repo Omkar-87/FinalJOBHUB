@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
-import { chatHistory as mockHistory, chatPrompts as prompts, chatSeed } from '../../data/mock'
+import { chatHistory as mockHistory, chatPrompts as prompts } from '../../data/mock'
 
 export default function AiChatAssistant() {
   const { user } = useAuth()
