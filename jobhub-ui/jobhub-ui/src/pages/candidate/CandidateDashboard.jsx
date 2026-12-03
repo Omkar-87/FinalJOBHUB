@@ -115,7 +115,7 @@ export default function CandidateDashboard() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-space-sm">
                   <h2 className="font-headline-sm text-headline-sm text-on-surface">Recommended Jobs</h2>
-                  <span className="px-2 py-0.5 rounded-full bg-primary-container/15 text-primary font-label-sm text-label-sm">AI Curated</span>
+                  <span className="px-2 py-0.5 rounded-full bg-primary-container/15 text-primary font-label-sm text-label-sm">Latest Open Roles</span>
                 </div>
                 <a className="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#" onClick={(e) => { e.preventDefault(); navigate("/candidate/jobs") }}>
                   <span>View all</span>
