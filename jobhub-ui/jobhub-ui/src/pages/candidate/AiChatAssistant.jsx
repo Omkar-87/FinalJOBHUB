@@ -11,8 +11,8 @@ export default function AiChatAssistant() {
   // GET ENDPOINTS.chatHistory -> [{ id, icon, title }]   (left "Recent Conversations" list)
   const { data: history } = useApi('chatHistory', mockHistory)
 
-  const [activeChat, setActiveChat] = useState(1)
-  const [messages, setMessages] = useState(chatSeed) // [{ role:'user'|'assistant', text, jobs? }]
+  const [activeChat, setActiveChat] = useState(null)
+  const [messages, setMessages] = useState([]) // [{ role:'user'|'assistant', text, jobs? }]
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
   const endRef = useRef(null)
@@ -20,6 +20,12 @@ export default function AiChatAssistant() {
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [messages, typing])
 
   const newChat = () => { setMessages([]); setInput(''); setActiveChat(null) }
+
+  const openChat = async (id) => {
+    setActiveChat(id)
+    try { setMessages(await api.get('chatMessages', { params: { id } })) }
+    catch (error) { setMessages([{ role: 'assistant', text: `Could not load this conversation: ${error.message}` }]) }
+  }
 
   // POST ENDPOINTS.chatSend  body: { sessionId, message }  ->  { sessionId, reply, jobs? }
   // `jobs` (optional) renders the job cards under the reply: [{ company, title, match, location, skills }]
@@ -34,7 +40,7 @@ export default function AiChatAssistant() {
       const res = await api.send('chatSend', { method: 'POST', body: { sessionId: activeChat, message: text } })
       if (res.__mock) {
         await new Promise((r) => setTimeout(r, 700))
-        setMessages((m) => [...m, { role: 'assistant', text: 'Demo reply — paste your chat endpoint into src/lib/endpoints.js (chatSend) to get real AI answers.' }])
+        setMessages((m) => [...m, { role: 'assistant', text: 'The chat endpoint is not configured.' }])
       } else {
         if (res.sessionId) setActiveChat(res.sessionId)
         setMessages((m) => [...m, { role: 'assistant', text: res.reply, jobs: res.jobs }])
@@ -60,7 +66,7 @@ export default function AiChatAssistant() {
                 <span className="px-space-sm py-space-xs font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Recent Conversations</span>
                 <div className="flex flex-col gap-space-xs" id="history-list">
                   {history.map((item, i) => (
-                      <button key={item.id} type="button" onClick={() => setActiveChat(item.id)} className={`history-item w-full text-left flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg transition-colors cursor-pointer ${activeChat === item.id ? "bg-surface-container-high text-on-surface" : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"}`}>
+                      <button key={item.id} type="button" onClick={() => openChat(item.id)} className={`history-item w-full text-left flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg transition-colors cursor-pointer ${activeChat === item.id ? "bg-surface-container-high text-on-surface" : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"}`}>
                         <span className={`material-symbols-outlined text-[16px] shrink-0 ${activeChat === item.id ? "text-primary" : ""}`}>{item.icon}</span>
                         <span className="font-body-sm text-body-sm truncate">{item.title}</span>
                       </button>
