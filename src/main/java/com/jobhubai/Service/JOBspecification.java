@@ -13,16 +13,21 @@ import java.util.List;
 @Service
 public class JOBspecification {
     public Specification<Job> keyword(String value) {
-        String pattern = contains(value);
+        String[] terms = value.trim().split("\\s+");
         return (root, query, cb) -> {
             var company = root.join("company", JoinType.LEFT);
             query.distinct(true);
-            return cb.or(
-                    cb.like(cb.lower(root.get("title")), pattern),
-                    cb.like(cb.lower(root.get("description")), pattern),
-                    cb.like(cb.lower(root.get("location")), pattern),
-                    cb.like(cb.lower(company.get("name")), pattern)
-            );
+            var matchingTerms = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            for (String term : terms) {
+                String pattern = contains(term);
+                matchingTerms.add(cb.or(
+                        cb.like(cb.lower(root.get("title")), pattern),
+                        cb.like(cb.lower(root.get("description")), pattern),
+                        cb.like(cb.lower(root.get("location")), pattern),
+                        cb.like(cb.lower(company.get("name")), pattern)
+                ));
+            }
+            return cb.or(matchingTerms.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
     }
 
