@@ -212,7 +212,7 @@ function normalize(key, data) {
   if (key === 'companyProfile') return {
     ...data,
     industry: data?.industry || '',
-    size: data?.netWorth == null ? '' : String(data.netWorth),
+    size: data?.size || '',
   }
   return data
 }
@@ -326,7 +326,9 @@ export const api = {
         description: body?.description,
         location: body?.location,
         website: body?.website,
-        netWorth: body?.netWorth ?? (body?.size ? Number(body.size) : null),
+        industry: body?.industry,
+        size: body?.size,
+        netWorth: body?.netWorth ?? null,
       }
     }
     if (key === 'chatSend') payload = { message: body?.message, conversationId: body?.sessionId ?? body?.conversationId ?? null }
