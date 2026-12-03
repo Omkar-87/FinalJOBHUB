@@ -32,7 +32,7 @@ function mapJob(job = {}) {
     salary: formatSalary(job.salaryMin, job.salaryMax),
     match: label(job.jobType || 'Open role'),
     type: label(job.jobType),
-    status: job.status === 'OPEN' ? 'Active' : label(job.status),
+    status: job.status === 'OPEN' ? 'Active' : job.status === 'CLOSED' ? 'Draft' : label(job.status),
     posted: dateLabel(job.postedAt),
     applications: job.applications ?? 0,
     newApplications: job.newApplications ?? 0,
@@ -305,10 +305,12 @@ export const api = {
       }
       delete payload.department
     }
+    if (key === 'chatSend') payload = { message: body?.message, conversationId: body?.sessionId ?? body?.conversationId ?? null }
     if (key === 'updateApplicationStatus') {
       payload = { ...body, status: String(body?.status || '').toUpperCase().replace(/[\s-]+/g, '_') }
     }
-    const response = await request(method, fill(url, params), { body: payload, query, isForm })
+    const actualMethod = key === 'updateCompanyProfile' ? 'PATCH' : method
+    const response = await request(actualMethod, fill(url, params), { body: payload, query, isForm })
     return normalize(key, response)
   },
 }
