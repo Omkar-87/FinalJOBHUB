@@ -60,6 +60,7 @@ public class CompanyService {
 
 
         Company company=new Company();
+        company.setName(companyDetails.getName());
         company.setDescription(companyDetails.getDescription());
         company.setLocation(companyDetails.getLocation());
         company.setIndustry(companyDetails.getIndustry());
