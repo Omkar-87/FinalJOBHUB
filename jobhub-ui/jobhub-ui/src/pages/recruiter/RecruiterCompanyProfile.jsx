@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
-import { companyProfile as mockCompany } from '../../data/mock'
-import { useAuth } from '../../context/AuthContext'
+
+const emptyCompany = { name: '', website: '', industry: '', size: '', location: '', description: '' }
 
 export default function RecruiterCompanyProfile() {
-  const { user } = useAuth()
   const navigate = useNavigate()
-  const { data: loaded } = useApi('companyProfile', mockCompany, { params: { name: user?.username || user?.name } })
-  const [form, setForm] = useState(mockCompany)
+  const { data: loaded, loading: profileLoading, error: profileError, refetch } = useApi('companyProfile', emptyCompany)
+  const [form, setForm] = useState(emptyCompany)
   useEffect(() => { setForm(loaded) }, [loaded])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [logoPreview, setLogoPreview] = useState('')
   const [logoMessage, setLogoMessage] = useState('')
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
@@ -25,12 +25,14 @@ export default function RecruiterCompanyProfile() {
   // PUT ENDPOINTS.updateCompanyProfile  body: the same shape as above
   const save = async () => {
     setSaving(true)
+    setSaveError('')
     try {
       await api.send('updateCompanyProfile', { method: 'PUT', body: form })
+      await refetch()
       setSaved(true)
       setTimeout(() => setSaved(false), 3500)
     } catch (e) {
-      alert(e.message || 'Could not save')
+      setSaveError(e.message || 'Could not save company profile')
     } finally {
       setSaving(false)
     }
@@ -60,6 +62,9 @@ export default function RecruiterCompanyProfile() {
             </button>
           </div>
         </div>
+        {profileLoading && <p className="mb-space-md text-on-surface-variant" role="status">Loading your company profile…</p>}
+        {profileError && <p className="mb-space-md rounded-xl bg-error-container p-space-md text-on-error-container" role="alert">Could not load your company profile: {profileError.message}</p>}
+        {saveError && <p className="mb-space-md rounded-xl bg-error-container p-space-md text-on-error-container" role="alert">Could not save your company profile: {saveError}</p>}
         {saved && (
         <div className="mb-space-md px-space-md py-space-sm rounded-xl bg-surface-container-high text-on-surface flex items-center justify-between shadow-md">
           <div className="flex items-center gap-space-sm">
