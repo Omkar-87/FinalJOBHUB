@@ -39,10 +39,10 @@ export default function Candidates() {
             <div className="flex items-center gap-space-sm">
               <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">04 / Talent Pool</span>
               <span className="text-on-surface-variant font-label-sm text-label-sm">•</span>
-              <span className="font-label-sm text-label-sm text-on-surface-variant">142 Active Matches</span>
+              <span className="font-label-sm text-label-sm text-on-surface-variant">Applicants from your jobs</span>
             </div>
             <h1 className="font-headline-lg text-headline-lg text-on-surface">Candidates</h1>
-            <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">Discover and evaluate top talent matching your open roles.</p>
+            <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">Review candidates who have applied to your open roles.</p>
           </div>
           <div className="flex items-center gap-space-md bg-surface-container-low rounded-xl px-space-md py-space-sm shadow-sm">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-primary shrink-0">
