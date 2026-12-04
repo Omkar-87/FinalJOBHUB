@@ -3,7 +3,7 @@ package com.jobhubai.controller;
 import com.jobhubai.Service.UserService;
 import com.jobhubai.dto.Request.UpdateProfile;
 import com.jobhubai.dto.Response.UserResponse;
-import com.jobhubai.security.UserPrincipal;
+import com.jobhubai.Security.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;

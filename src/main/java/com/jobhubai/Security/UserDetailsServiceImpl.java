@@ -24,6 +24,6 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             );
         }
 
-        return new com.jobhubai.security.UserPrincipal(user);
+        return new com.jobhubai.Security.UserPrincipal(user);
     }
 }

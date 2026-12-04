@@ -1,4 +1,4 @@
-package com.jobhubai.security;
+package com.jobhubai.Security;
 
 import com.jobhubai.entity.User;
 import org.springframework.security.core.GrantedAuthority;
