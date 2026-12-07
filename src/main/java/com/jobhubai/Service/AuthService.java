@@ -45,6 +45,9 @@ public class AuthService {
     ResetRepo resetRepo;
 
     @Autowired
+    EmailService emailService;
+
+    @Autowired
     AuthenticationManager authenticationManager;
 
 
@@ -162,7 +165,8 @@ public class AuthService {
             secureRandom.nextBytes(token);
 
             String tokenString =
-                    Base64.getEncoder()
+                    Base64.getUrlEncoder()
+                            .withoutPadding()
                             .encodeToString(token);
 
             User user =
@@ -194,6 +198,7 @@ public class AuthService {
             resetPassword.setUsed(false);
 
             resetRepo.save(resetPassword);
+            emailService.sendPasswordResetEmail(resetPass.getEmail(), tokenString);
         }
 
         return "If an account exists for that email, password reset instructions have been sent.";
