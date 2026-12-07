@@ -31,6 +31,11 @@ public class AIController {
         return aiService.getConversationMessages(id, authentication.getName());
     }
 
+    @GetMapping("/recommendations")
+    public List<com.jobhubai.dto.Response.JobRecommendationResponse> recommendations(Authentication authentication) {
+        return aiService.recommendations(authentication.getName());
+    }
+
     @PostMapping("/chat")
     public ChatResponse chat(@Valid @RequestBody ChatRequest request, Authentication authentication) {
         return aiService.chat(request, authentication.getName());
