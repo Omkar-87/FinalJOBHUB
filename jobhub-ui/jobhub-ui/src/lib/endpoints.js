@@ -27,6 +27,8 @@ export const ENDPOINTS = {
   chatHistory: '/api/ai/conversations',
   chatMessages: '/api/ai/conversations/:id/messages',
   chatSend: '/api/ai/chat',
+  chatUpload: '/api/ai/chat/upload',
+  aiRecommendations: '/api/ai/recommendations',
 
   recruiterDashboard: '/api/recruiter/stats',
   postJob: '/api/jobs',
