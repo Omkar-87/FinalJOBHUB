@@ -70,6 +70,7 @@ function normalize(key, data) {
     openPositions: company.openPositions ?? 0,
   }))
   if (key === 'recommendedJobs' || key === 'savedJobs') return asList(data).map(mapJob)
+  if (key === 'aiRecommendations') return asList(data).map((item) => ({ ...mapJob(item.job), matchScore: item.matchScore, recommendationReason: item.reason }))
   if (key === 'myJobs') return asList(data).map(mapJob)
   if (key === 'myApplications') return asList(data).map(mapApplication)
   if (key === 'recruiterApplications') return asList(data).map(mapApplication)
@@ -165,7 +166,7 @@ function normalize(key, data) {
   }
   if (key === 'chatHistory') return asList(data).map((item) => ({ ...item, icon: 'chat' }))
   if (key === 'chatMessages') return asList(data).map((item) => ({ role: item.role, text: item.text }))
-  if (key === 'chatSend') return {
+  if (key === 'chatSend' || key === 'chatUpload') return {
     ...data,
     sessionId: data?.conversationId,
     reply: data?.response,
@@ -332,12 +333,18 @@ export const api = {
       }
     }
     if (key === 'chatSend') payload = { message: body?.message, conversationId: body?.sessionId ?? body?.conversationId ?? null }
+    if (key === 'chatUpload') {
+      payload = new FormData()
+      payload.append('message', body?.message || '')
+      if (body?.conversationId != null) payload.append('conversationId', body.conversationId)
+      if (body?.file) payload.append('file', body.file)
+    }
     if (key === 'updateApplicationStatus') {
       payload = { ...body, status: String(body?.status || '').toUpperCase().replace(/[\s-]+/g, '_') }
     }
     const actualMethod = key === 'updateCompanyProfile' ? 'PATCH' : method
     const actualUrl = key === 'toggleSaveJob' && method === 'DELETE' ? `/api/saved-jobs/${encodeURIComponent(params.id ?? body?.jobId)}` : fill(url, params)
-    const response = await request(actualMethod, actualUrl, { body: payload, query, isForm })
+    const response = await request(actualMethod, actualUrl, { body: payload, query, isForm: key === 'chatUpload' || isForm })
     return normalize(key, response)
   },
 }
