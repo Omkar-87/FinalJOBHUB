@@ -10,6 +10,7 @@ import java.util.List;
 
 public interface JobRepo extends JpaRepository<Job, Long>, JpaSpecificationExecutor<Job> {
     List<Job> findByCompany(Company company);
+    List<Job> findTop40ByStatusOrderByCreatedAtDesc(JobStatus status);
     Job getById(Long id);
     List<Job> findByPostedByIdOrderByCreatedAtDesc(Long recruiterId);
     long countByPostedByIdAndStatus(Long recruiterId, JobStatus status);
