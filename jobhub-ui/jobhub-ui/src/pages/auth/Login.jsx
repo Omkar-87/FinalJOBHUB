@@ -105,7 +105,7 @@ export default function Login() {
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <label className="font-label-md text-label-md text-on-surface-variant" htmlFor="password">Password</label>
-                    <a className="font-label-md text-label-md text-primary-container hover:text-primary transition-colors" href="#" onClick={(e) => e.preventDefault()}>Forgot password?</a>
+                    <Link className="font-label-md text-label-md text-primary-container hover:text-primary transition-colors" to="/forgot-password">Forgot password?</Link>
                   </div>
                   <div className="relative flex items-center">
                     <span className="material-symbols-outlined absolute left-3.5 text-outline text-[18px] pointer-events-none">lock</span>
