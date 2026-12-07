@@ -241,8 +241,8 @@ public class AIServic {
     private String limit(String value, int length) {
         if (value == null) return "";
         String clean = value.replaceAll("[\\r\\n]", " ")
-                .replaceAll("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\\\.[A-Z]{2,}", "[redacted email]")
-                .replaceAll("(?<!\\\\w)(?:\\\\+?\\\\d[\\\\d .()/-]{7,}\\\\d)(?!\\\\w)", "[redacted phone]")
+                .replaceAll("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", "[redacted email]")
+                .replaceAll("(?<!\\w)(?:\\+?\\d[\\d .()/-]{7,}\\d)(?!\\w)", "[redacted phone]")
                 .trim();
         return clean.substring(0, Math.min(clean.length(), length));
     }
