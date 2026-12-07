@@ -7,6 +7,8 @@ export const BASE_URL = ''
 export const ENDPOINTS = {
   login: '/api/auth/login',
   register: '/api/auth/register',
+  forgotPassword: '/api/auth/forgot-password',
+  resetPassword: '/api/auth/reset-password',
 
   companies: '/api/company/GetCompanies',
 
