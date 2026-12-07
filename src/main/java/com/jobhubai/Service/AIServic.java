@@ -1,10 +1,18 @@
 package com.jobhubai.Service;
 
 import com.jobhubai.Repository.ChatConversationRepo;
+import com.jobhubai.Repository.CandidateProfileRepository;
+import com.jobhubai.Repository.JobRepo;
 import com.jobhubai.Repository.ChatMessageRepo;
 import com.jobhubai.Repository.UserRepo;
 import com.jobhubai.dto.Request.ChatRequest;
 import com.jobhubai.dto.Response.ChatResponse;
+import com.jobhubai.dto.Response.JobRecommendationResponse;
+import com.jobhubai.entity.CandidateProfile;
+import com.jobhubai.entity.Job;
+import com.jobhubai.enums.JobStatus;
+import com.jobhubai.enums.Role;
+import com.jobhubai.mapper.toJobResponseMapper;
 import com.jobhubai.entity.ChatConversation;
 import com.jobhubai.entity.ChatMessage;
 import com.jobhubai.entity.User;
@@ -23,6 +31,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 @Service
 public class AIServic {
@@ -30,13 +40,21 @@ public class AIServic {
     private final ChatConversationRepo chatConversationRepo;
     private final ChatMessageRepo chatMessageRepo;
     private final UserRepo repo;
+    private final CandidateProfileRepository profileRepo;
+    private final JobRepo jobRepo;
+    private final toJobResponseMapper jobMapper;
 
     public AIServic(ChatClient.Builder builder, ChatConversationRepo chatConversationRepo,
-                    ChatMessageRepo chatMessageRepo, UserRepo repo) {
+                    ChatMessageRepo chatMessageRepo, UserRepo repo,
+                    CandidateProfileRepository profileRepo, JobRepo jobRepo,
+                    toJobResponseMapper jobMapper) {
         this.chatClient = builder.build();
         this.chatConversationRepo = chatConversationRepo;
         this.chatMessageRepo = chatMessageRepo;
         this.repo = repo;
+        this.profileRepo = profileRepo;
+        this.jobRepo = jobRepo;
+        this.jobMapper = jobMapper;
     }
 
     public List<Map<String, Object>> getConversations(String username) {
