@@ -58,7 +58,7 @@ export default function App() {
           {/* no screen in the Stitch export for these yet */}
           <Route path="/candidate/jobs" element={<Jobs />} />
           <Route path="/candidate/saved" element={<Jobs savedOnly />} />
-          <Route path="/candidate/recommendations" element={<Jobs />} />
+          <Route path="/candidate/recommendations" element={<Jobs recommendedOnly />} />
           <Route path="/candidate/settings" element={<ComingSoon />} />
         </Route>
       </Route>
