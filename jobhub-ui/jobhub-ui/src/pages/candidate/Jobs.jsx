@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 
-export default function Jobs({ savedOnly = false }) {
+export default function Jobs({ savedOnly = false, recommendedOnly = false }) {
   const [search, setSearch] = useState('')
   const preferences = (() => {
     try { return JSON.parse(localStorage.getItem('jobhub.jobPreferences') || '{}') } catch { return {} }
   })()
-  const query = savedOnly ? undefined : {
+  const query = savedOnly || recommendedOnly ? undefined : {
     keyword: search.trim() || undefined,
     location: preferences.location || undefined,
     jobType: preferences.jobType || undefined,
@@ -16,7 +16,8 @@ export default function Jobs({ savedOnly = false }) {
     page: 1,
     pageSize: 20,
   }
-  const { data: jobs, loading, error, refetch } = useApi(savedOnly ? 'savedJobs' : 'recommendedJobs', [], { query })
+  const endpoint = savedOnly ? 'savedJobs' : recommendedOnly ? 'aiRecommendations' : 'recommendedJobs'
+  const { data: jobs, loading, error, refetch } = useApi(endpoint, [], { query })
   const [busyId, setBusyId] = useState(null)
   const [notice, setNotice] = useState('')
   const filtered = useMemo(() => {
@@ -66,8 +67,8 @@ export default function Jobs({ savedOnly = false }) {
         <div className="flex flex-wrap items-end justify-between gap-space-md">
           <div>
             <p className="font-label-sm uppercase tracking-widest text-primary">Candidate Workspace</p>
-            <h1 className="font-headline-lg text-headline-lg text-on-surface">{savedOnly ? 'Saved Jobs' : 'Browse Jobs'}</h1>
-            <p className="text-body-md text-on-surface-variant">{savedOnly ? 'Jobs you bookmarked.' : 'Find open roles and apply using your candidate account.'}</p>
+            <h1 className="font-headline-lg text-headline-lg text-on-surface">{savedOnly ? 'Saved Jobs' : recommendedOnly ? 'Recommended for You' : 'Browse Jobs'}</h1>
+            <p className="text-body-md text-on-surface-variant">{savedOnly ? 'Jobs you bookmarked.' : recommendedOnly ? 'AI-ranked open jobs based on your skills and professional profile.' : 'Find open roles and apply using your candidate account.'}</p>
           </div>
           <Link className="rounded-xl bg-surface-container-high px-space-md py-space-sm text-on-surface" to="/candidate/dashboard">Back to dashboard</Link>
         </div>
@@ -83,6 +84,7 @@ export default function Jobs({ savedOnly = false }) {
                 <h2 className="font-title-md text-title-md text-on-surface">{job.title}</h2>
                 <p className="text-body-sm text-on-surface-variant">{job.company} · {job.location}</p>
                 <p className="mt-space-xs text-body-sm text-on-surface-variant">{job.type} · {job.salary}</p>
+                {job.recommendationReason && <p className="mt-space-sm text-body-sm text-primary">{job.matchScore}% match · {job.recommendationReason}</p>}
                 {job.description && <p className="mt-space-sm line-clamp-3 whitespace-pre-wrap text-body-sm text-on-surface-variant">{job.description}</p>}
               </div>
               <div className="flex shrink-0 gap-space-sm">
