@@ -5,13 +5,13 @@ This branch contains the backend and frontend integrations for the following fea
 ## API and security
 
 - More than 40 REST controller operations cover authentication, candidate/recruiter profiles, jobs, saved jobs, applications, companies, resumes, dashboards, and AI chat.
-- Spring Security uses stateless JWT authentication. The configured default token lifetime is 30 minutes; role checks distinguish candidates (\`EMPLOYEE\`) and recruiters (\`EMPLOYER\`).
+- Spring Security uses stateless JWT authentication. The configured default token lifetime is 30 minutes; role checks distinguish candidates (`EMPLOYEE`) and recruiters (`EMPLOYER`).
 - Passwords use BCrypt. Password reset links are sent by email and expire after 30 minutes. Set mail credentials in the environment to enable delivery.
 
 ## Jobs and applications
 
 - Job search uses JPA Specifications with pagination, sorting, and filters for keywords/title, location, salary range, job type, experience, work mode, skills, company, and posting date.
-- Application statuses: \`APPLIED\`, \`UNDER_REVIEW\`, \`SHORTLISTED\`, \`INTERVIEW\`, \`SELECTED\`, \`REJECTED\`, and \`WITHDRAWN\`.
+- Application statuses: `APPLIED`, `UNDER_REVIEW`, `SHORTLISTED`, `INTERVIEW`, `SELECTED`, `REJECTED`, and `WITHDRAWN`.
 - Candidate dashboards expose application counts and saved jobs; recruiter dashboards expose job and application statistics.
 
 ## Gemini AI
@@ -23,6 +23,6 @@ This branch contains the backend and frontend integrations for the following fea
 
 ## Docker
 
-The root directory includes a Dockerfile, Docker Compose configuration for PostgreSQL and the API, \`.env.example\`, and [DOCKER.md](DOCKER.md) with PowerShell setup instructions.
+The root directory includes a Dockerfile, Docker Compose configuration for PostgreSQL and the API, `.env.example`, and [DOCKER.md](DOCKER.md) with PowerShell setup instructions.
 
 Required environment values include a PostgreSQL password, a Base64-encoded 32-byte JWT secret, and a Google Gemini API key. Configure SMTP credentials to send password reset emails.
