@@ -23,6 +23,7 @@ export default function AiChatAssistant({ role = 'candidate' }) {
   const [activeChat, setActiveChat] = useState(null)
   const [messages, setMessages] = useState([]) // [{ role:'user'|'assistant', text, jobs? }]
   const [input, setInput] = useState('')
+  const [attachment, setAttachment] = useState(null)
   const [typing, setTyping] = useState(false)
   const endRef = useRef(null)
 
@@ -40,12 +41,15 @@ export default function AiChatAssistant({ role = 'candidate' }) {
   const send = async (e) => {
     e.preventDefault()
     const text = input.trim()
-    if (!text || typing) return
-    setMessages((m) => [...m, { role: 'user', text }])
+    if ((!text && !attachment) || typing) return
+    const messageText = text || 'Please help me understand this attachment.'
+    setMessages((m) => [...m, { role: 'user', text: messageText, attachment: attachment?.name }])
     setInput('')
+    const selectedFile = attachment
+    setAttachment(null)
     setTyping(true)
     try {
-      const res = await api.send('chatSend', { method: 'POST', body: { conversationId: activeChat, message: text } })
+      const res = await api.send(selectedFile ? 'chatUpload' : 'chatSend', { method: 'POST', body: { conversationId: activeChat, message: messageText, file: selectedFile } })
       if (res.__mock) {
         await new Promise((r) => setTimeout(r, 700))
         setMessages((m) => [...m, { role: 'assistant', text: 'The chat endpoint is not configured.' }])
@@ -116,6 +120,7 @@ export default function AiChatAssistant({ role = 'candidate' }) {
     <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
       <div className="max-w-xl bg-surface-container-high text-on-surface px-space-md py-space-sm rounded-xl shadow-sm">
         <p className="font-body-md text-body-md">{m.text}</p>
+        {m.attachment && <p className="mt-space-xs text-body-sm text-on-surface-variant">Attached: {m.attachment}</p>}
       </div>
     </motion.div>
   ) : (
@@ -161,13 +166,20 @@ export default function AiChatAssistant({ role = 'candidate' }) {
               </div>
             </div>
             <form className="max-w-4xl w-full mx-auto" onSubmit={send}>
+              {attachment && <div className="mb-space-sm flex items-center justify-between rounded-lg bg-surface-container px-space-md py-space-sm text-body-sm text-on-surface"><span>Attached: {attachment.name}</span><button type="button" onClick={() => setAttachment(null)} aria-label="Remove attachment" className="text-on-surface-variant">Remove</button></div>}
               <div className="flex items-center gap-space-sm bg-surface-container p-space-xs pl-space-md rounded-xl shadow-md">
+                <label className="flex cursor-pointer items-center gap-1 rounded-lg px-space-sm py-space-sm text-on-surface-variant hover:bg-surface-container-high" title="Attach PDF, TXT, or MD file (up to 5 MB)">
+                  <span className="material-symbols-outlined text-[20px]">attach_file</span>
+                  <span className="sr-only">Attach file</span>
+                  <input className="sr-only" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" onChange={(event) => { const file = event.target.files?.[0]; if (file && file.size > 5 * 1024 * 1024) { setMessages((m) => [...m, { role: 'assistant', text: 'Attachments must be 5 MB or smaller.' }]); event.target.value = ''; return } setAttachment(file || null) }} />
+                </label>
                 <input autoComplete="off" className="flex-1 bg-transparent text-on-surface placeholder-on-surface-variant font-body-md text-body-md focus:outline-none py-space-sm" placeholder={isRecruiter ? 'Ask JOBHUB AI about job descriptions, candidates, or interviews...' : 'Ask JOBHUB AI about roles, skill gaps, or job descriptions...'} type="text" value={input} onChange={(e) => setInput(e.target.value)} />
                 <button className="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-label-md text-label-md cursor-pointer shrink-0" type="submit">
                   <span>Send</span>
                   <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
                 </button>
               </div>
+              <p className="mt-space-xs px-space-xs text-xs text-on-surface-variant">PDF, TXT, or MD · up to 5 MB. Attachment text is sent to Google Gemini for this response and isn’t saved.</p>
             </form>
           </section>
         </div>
