@@ -206,9 +206,12 @@ public class AIServic {
         try {
             String answer = chatClient.prompt().user(prompt).call().content();
             if (answer == null || answer.isBlank()) return List.of();
-            String json = answer.trim().replaceFirst("^\\uFEFF", "");
+            String json = answer.trim();
+            if (json.startsWith("\\uFEFF")) json = json.substring(1).trim();
             if (json.startsWith("```")) {
-                json = json.replaceFirst("^\\```(?:json)?\\s*", "").replaceFirst("\\s*\\```$", "");
+                json = json.substring(3).stripLeading();
+                if (json.regionMatches(true, 0, "json", 0, 4)) json = json.substring(4).stripLeading();
+                if (json.endsWith("```")) json = json.substring(0, json.length() - 3).stripTrailing();
             }
             JsonNode array = objectMapper.readTree(json);
             if (!array.isArray()) throw new IllegalArgumentException("Expected JSON array");
@@ -237,7 +240,10 @@ public class AIServic {
 
     private String limit(String value, int length) {
         if (value == null) return "";
-        String clean = value.replaceAll("[\\r\\n]", " ").trim();
+        String clean = value.replaceAll("[\\r\\n]", " ")
+                .replaceAll("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\\\.[A-Z]{2,}", "[redacted email]")
+                .replaceAll("(?<!\\\\w)(?:\\\\+?\\\\d[\\\\d .()/-]{7,}\\\\d)(?!\\\\w)", "[redacted phone]")
+                .trim();
         return clean.substring(0, Math.min(clean.length(), length));
     }
 
