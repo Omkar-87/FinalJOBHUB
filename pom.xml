@@ -102,6 +102,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Extract text from PDF files attached to AI chat -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
+
         <!-- Spring AI + Google Gemini -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
