@@ -207,7 +207,7 @@ public class AIServic {
             String answer = chatClient.prompt().user(prompt).call().content();
             if (answer == null || answer.isBlank()) return List.of();
             String json = answer.trim();
-            if (json.startsWith("\\uFEFF")) json = json.substring(1).trim();
+            if (!json.isEmpty() && json.charAt(0) == 0xFEFF) json = json.substring(1).trim();
             if (json.startsWith("```")) {
                 json = json.substring(3).stripLeading();
                 if (json.regionMatches(true, 0, "json", 0, 4)) json = json.substring(4).stripLeading();
