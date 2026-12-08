@@ -1,8 +1,9 @@
 /**
  * Backend endpoints used by the frontend.
  * In development, the Vite proxy forwards /api/* to Spring Boot on port 8080.
+ * In production, VITE_API_BASE_URL points to the separately deployed backend.
  */
-export const BASE_URL = ''
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
 export const ENDPOINTS = {
   login: '/api/auth/login',
