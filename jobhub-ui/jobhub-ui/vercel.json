@@ -1,28 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/login", "destination": "/index.html" },
-    { "source": "/register", "destination": "/index.html" },
-    { "source": "/forgot-password", "destination": "/index.html" },
-    { "source": "/reset-password", "destination": "/index.html" },
-    { "source": "/companies", "destination": "/index.html" },
-    { "source": "/candidate/dashboard", "destination": "/index.html" },
-    { "source": "/candidate/applications", "destination": "/index.html" },
-    { "source": "/candidate/profile", "destination": "/index.html" },
-    { "source": "/candidate/resume", "destination": "/index.html" },
-    { "source": "/candidate/assistant", "destination": "/index.html" },
-    { "source": "/candidate/jobs", "destination": "/index.html" },
-    { "source": "/candidate/saved", "destination": "/index.html" },
-    { "source": "/candidate/recommendations", "destination": "/index.html" },
-    { "source": "/candidate/settings", "destination": "/index.html" },
-    { "source": "/recruiter/dashboard", "destination": "/index.html" },
-    { "source": "/recruiter/post-job", "destination": "/index.html" },
-    { "source": "/recruiter/jobs", "destination": "/index.html" },
-    { "source": "/recruiter/applications", "destination": "/index.html" },
-    { "source": "/recruiter/candidates", "destination": "/index.html" },
-    { "source": "/recruiter/analytics", "destination": "/index.html" },
-    { "source": "/recruiter/company", "destination": "/index.html" },
-    { "source": "/recruiter/assistant", "destination": "/index.html" },
-    { "source": "/recruiter/settings", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://finaljobhub.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
